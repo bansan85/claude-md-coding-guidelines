@@ -8,15 +8,14 @@ paths:
 
 Extends `general.md`. Baseline: Python 3.11+ (newer syntax only if the project's minimum allows it). Reference: PEP 8, PEP 257, PEP 484.
 
-## 1. Tooling
-- `pyproject.toml` for metadata and tool config. No `setup.py` in new projects.
-- `uv` (or the project's tool: Poetry, pip-tools). Always a virtualenv; never the system interpreter.
-- `ruff check --fix`, `ruff format`. Rules: `E, F, W, I, N, UP, B, A, C4, SIM, RET, PTH, RUF, S, PL`.
-- `mypy --strict` or `pyright` strict. No `# type: ignore` unless `# type: ignore[code]  # reason`.
-- `pytest` + `pytest-cov`. `src/` layout.
+## 1. Project
+- `pyproject.toml` for metadata and tool config; no `setup.py` in new projects.
+- The project's environment and package tool (`uv`, Poetry, pip-tools), always in a virtualenv.
+- Code passes the project's ruff and type-checker configuration. No `# type: ignore` unless `# type: ignore[code]  # reason`.
+- `pytest`, `src/` layout.
 
 ## 2. Package Design
-Apply `architecture.md`. Layout (unless the project has its own):
+Apply `architecture.md`. Layout for non-trivial packages (unless the project has its own; scripts and simple modules stay flat):
 ```
 src/<package>/
     __init__.py      # public re-exports + __all__
@@ -128,7 +127,6 @@ tests/               # mirrors src/<package>/
 ## 13. Packaging and CLI
 - Entry points via `[project.scripts]` in `pyproject.toml`.
 - `argparse` (stdlib) or the project's framework (Typer / Click). `main()` returns an exit code: `raise SystemExit(main())`.
-- Configuration from environment or config files, validated once at startup.
 
 ## 14. Docstrings
 Google or NumPy style (per project) on all public modules, classes, and functions. Don't repeat type information from annotations; document semantics, units, raised exceptions, and side effects.

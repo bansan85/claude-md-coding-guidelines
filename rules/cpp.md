@@ -13,16 +13,14 @@ paths:
 
 Extends `general.md`. The C++ standard is the one set in `CMakeLists.txt`; use only the features it provides. Reference: C++ Core Guidelines.
 
-## 1. Tooling
-- CMake, target-based only: `target_link_libraries`, `target_include_directories`, `target_compile_features(... cxx_std_20)`. No global `include_directories`, `add_definitions`, or `CMAKE_CXX_FLAGS` hacks.
-- Warnings GCC/Clang: `-Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wsign-conversion -Wnon-virtual-dtor -Wold-style-cast -Woverloaded-virtual`. MSVC: `/W4 /permissive-`. Warnings are errors in CI.
-- `clang-format`; `clang-tidy` (`bugprone-*`, `cppcoreguidelines-*`, `modernize-*`, `performance-*`, `readability-*`), project config if present.
-- Debug/CI: `-fsanitize=address,undefined`; `thread` in a separate build for concurrent code.
-- GoogleTest or Catch2 (whichever the project uses), registered in CTest.
+## 1. Build
+- CMake, target-based only: `target_link_libraries`, `target_include_directories`, `target_compile_features`. No global `include_directories`, `add_definitions`, or `CMAKE_CXX_FLAGS` hacks. The C++ standard is set once in `CMakeLists.txt`, never elsewhere.
+- Code builds clean under the project's warning, `clang-format`, and `clang-tidy` configuration.
+- Tests: the project's framework, registered in CTest.
 - Dependencies: the project's manager (vcpkg/Conan manifest with a baseline, `FetchContent` pinned to a commit or `URL_HASH`, or a pinned submodule), consumed as imported targets via `find_package`. Vendored code only in a third-party folder that records origin, version, and license.
 
 ## 2. Physical Architecture
-Apply `architecture.md`. Layout (unless the project has its own):
+Apply `architecture.md`. Layout for non-trivial projects (unless the project has its own; small ones stay flat):
 ```
 include/<project>/<module>/*.hpp   # public headers only
 src/<module>/*.cpp, *_impl.hpp     # implementation, private headers
@@ -64,7 +62,7 @@ tests/<module>/                    # mirrors src/
 
 ## 5. Functions
 - Parameter passing: cheap trivially-copyable (≤ 2 words) by value; read-only expensive `const T&` / `string_view` / `span<const T>`; sink by value then `std::move`.
-- Return by value; struct or tuple with structured bindings for multiple results. No out-parameters.
+- Return by value; struct or tuple with structured bindings for multiple results. Prefer return values over out-parameters.
 - `noexcept` when it cannot throw; mandatory for move constructor/assignment, `swap`, destructors.
 - `[[nodiscard]]` on results that must not be ignored (errors, factories, pure queries).
 - Never return references, views, or spans to locals or temporaries; document view lifetimes.

@@ -4,6 +4,8 @@ Applies to all coding. `cpp.md` / `python.md` extend this file and take preceden
 
 Precedence: explicit user request > project conventions (project `CLAUDE.md`, linter/formatter configs, ADRs) > these guidelines > existing code. Existing code that deviates is not a convention: in the code you touch, move gradually toward these guidelines.
 
+Rules are defaults: deviate only for a concrete reason and mention it in the final report. Never deviate on security, undefined behavior, data races, or resource safety.
+
 ## 1. Workflow
 1. Read before writing: the code to modify, its callers and callees, build files, tests, utilities. Reuse; don't duplicate. Scale the analysis to the change: local edit → surrounding code; structural change (new file, module, class, dependency, public API, several modules) → `architecture.md` §1.
 2. Match the codebase: naming, structure, error handling, libraries, unless it contradicts these guidelines.
@@ -46,8 +48,8 @@ Goal: a line's behavior is predictable from local code and the contracts of the 
 
 ## 5. Functions
 - Short and focused; a section comment means split it.
-- ≤ 4 parameters; group related ones into a struct/dataclass.
-- No boolean flag parameters that switch behavior; split or use an enum.
+- About 4 parameters at most; group related ones into a struct/dataclass.
+- Avoid boolean flag parameters that switch behavior; split or use an enum.
 - Guard clauses over nesting.
 - Validate at trust boundaries; assert internal invariants.
 
@@ -77,7 +79,8 @@ Goal: a line's behavior is predictable from local code and the contracts of the 
 - Deterministic: no wall clock, random seeds, network, execution order, or shared state.
 - One logical focus per test; descriptive names (`test_parse_rejects_empty_input`).
 - Cover edge cases: empty, single element, boundaries, invalid input, error paths, Unicode, large inputs.
-- Never weaken, skip, or delete a test to make it pass. If a test is wrong, explain before changing it.
+- Never weaken, skip, or delete a test to make it pass after a behavior change.
+- A refactoring may modify, weaken, or delete tests that became obsolete or coupled to implementation; each one is reported in the final answer (which test, why).
 - Arrange / Act / Assert. Prefer fakes over heavy mocks.
 
 ## 9. Security
@@ -113,15 +116,25 @@ Goal: a line's behavior is predictable from local code and the contracts of the 
 - Don't log and re-throw the same error at every layer.
 
 ## 14. Version Control
-- Commit only when asked. Atomic commits, one logical change each.
+- Commit whenever it makes sense. Atomic commits, one logical change each.
 - Imperative mood, subject ≤ 72 chars; body explains why.
 - Never commit generated files, build artifacts, secrets, or local configuration.
 
 ## 15. Definition of Done
+Items relevant to the change:
 - [ ] Builds without warnings
 - [ ] Linters and formatters pass
 - [ ] Existing and new tests pass
 - [ ] No placeholders, debug output, or commented-out code
 - [ ] Public APIs documented
 - [ ] Docs, diagrams, README, scripts, and CI consistent with the change
-- [ ] Limitations and unverified points reported
+- [ ] Final report written (§16)
+
+## 16. Final Report
+The final answer lists, when applicable:
+- Unverified points and limitations
+- Tests modified, weakened, or deleted, and why
+- Deviations from these guidelines, and why
+- Issues found outside the edit scope
+- Breaking changes
+- Items from `architecture.md` §8 and ADR paths

@@ -1,5 +1,7 @@
 # Coding Guidelines
 
+Global guidelines (`~/.claude`), complemented by the project's `.claude/CLAUDE.md` (build and test commands, conventions), which takes precedence.
+
 ## Always applies
 @general.md
 
