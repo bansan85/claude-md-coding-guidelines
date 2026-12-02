@@ -17,12 +17,14 @@ Non-trivial change: state touched modules, new code location and why, interface 
 - Module dependencies form a DAG. No cycles.
 - High cohesion, low coupling; narrow explicit interfaces.
 - Modules expose a small API and hide internals and tables.
+- Use a module only through its public API: no private headers, `detail`/internal namespaces, or access around its facade.
+- Depend only on what you declare: a module whose types you use is a direct build dependency, never reached transitively.
 - One owning module per data entity; others go through its API.
 - Side effects (I/O, time, randomness, env, globals) at the edges; core is deterministic.
 - Core defines ports; adapters implement them; wire only in the composition root.
 - Explicit dependencies via constructor/params. No service locators, hidden singletons, global registries.
 - The more depended-upon, the more stable and abstract; volatile concrete code at leaves.
-- Organize by feature/domain, then layer, unless the project does otherwise.
+- Organize by feature/domain (module boundaries follow subdomains), then layer, unless the project does otherwise.
 
 ## 3. Where New Code Goes (in order)
 1. Already exists? Reuse/extend.
@@ -47,7 +49,8 @@ Non-trivial change: state touched modules, new code location and why, interface 
 - Architectural improvements outside scope: propose, don't perform.
 
 ## 5. Interfaces
-- Consumer-driven: minimal, intention-revealing, hard to misuse.
+- Consumer-driven: minimal, intention-revealing, hard to misuse. Split an interface whose clients each use a distinct subset of it.
+- Contract first: design and document the public interface (header, schema, IDL) before the implementation; it never mirrors implementation details.
 - Domain types in and out; no ORM rows, HTTP or SDK objects.
 - Document pre/postconditions, errors, thread-safety, ownership, idempotency, performance when relevant.
 - Coarse calls across expensive boundaries (process, network); fine calls inside a module.
@@ -63,11 +66,13 @@ Public = anything consumed outside the module: APIs, CLI flags, config keys, env
 
 ## 7. Cross-Cutting (one project-wide strategy per concern; follow it)
 - Errors: infra errors translated to domain/application errors at the boundary; presentation maps them to messages/status codes.
-- Config: loaded and validated once at startup in the composition root; passed as typed objects.
+- Config: loaded and validated once at startup in the composition root; passed as typed objects. No hard-coded environment values (paths, hosts, ports).
 - Logging: at boundaries and use cases, with correlation context. Domain doesn't log unless the project does.
 - Transactions: use-case level only.
 - Concurrency: the project's model only.
-- Security: authN/authZ at entry; validation at trust boundaries; secrets only in infrastructure.
+- Allocation and instrumentation (custom allocators, pools, tracing): the project's strategy only.
+- Security: authN/authZ at entry; validation at trust boundaries; secrets only in infrastructure; sensitive processing and personal data each behind one owning module (single control point).
+- UI: the project's presentation pattern only (MVC, MVP, MVVM, Model/View); handlers delegate to the application layer, no business rules in views; long work off the UI thread.
 
 ## 8. Anti-Patterns (flag when found)
 - God class/module
@@ -80,6 +85,13 @@ Public = anything consumed outside the module: APIs, CLI flags, config keys, env
 - Speculative generality (single-implementation interfaces without a boundary role)
 - Global mutable state
 - Flags forking the code
+- Pass-through layers (indirection with no boundary, variation, or decoupling)
+- Bypassed facades or interfaces; use of another module's internals
+- Hidden transitive coupling (types from an undeclared dependency)
+- One problem solved by different patterns across modules
+- Subtypes refusing base operations; fat interfaces serving unrelated clients
+- Platform or option conditional compilation outside an abstraction layer
+- Docs or build instructions contradicting the code, scripts, or CI
 
 ## 9. Stop and Ask (propose trade-offs first)
 - New top-level module, library, service, or layer.
@@ -100,6 +112,7 @@ Public = anything consumed outside the module: APIs, CLI flags, config keys, env
 ## 11. Checklist (after editing)
 - [ ] Code in the owning module/layer
 - [ ] No new cycle; dependencies in allowed direction
+- [ ] Declared dependencies match actual use; no internals of other modules used
 - [ ] No new infra imports in domain
 - [ ] Public interfaces minimal, documented, use domain types
 - [ ] All callers updated; no dead or parallel paths

@@ -8,6 +8,7 @@ Extends `general.md`. Baseline: C++20 (C++23 only if the toolchain supports it).
 - `clang-format`; `clang-tidy` (`bugprone-*`, `cppcoreguidelines-*`, `modernize-*`, `performance-*`, `readability-*`), project config if present.
 - Debug/CI: `-fsanitize=address,undefined`; `thread` in a separate build for concurrent code.
 - GoogleTest or Catch2 (whichever the project uses), registered in CTest.
+- Dependencies: the project's manager (vcpkg/Conan manifest with a baseline, `FetchContent` pinned to a commit or `URL_HASH`, or a pinned submodule), consumed as imported targets via `find_package`. Vendored code only in a third-party folder that records origin, version, and license.
 
 ## 2. Physical Architecture
 Apply `architecture.md`. Layout (unless the project has its own):
@@ -18,14 +19,17 @@ apps/<app>/main.cpp                # thin composition roots
 tests/<module>/                    # mirrors src/
 ```
 - Component = `.hpp`/`.cpp` pair with one responsibility; the `.cpp` includes its own header first.
-- One CMake target per module. Executables only parse args, configure, wire, and call libraries.
+- One CMake target per module, with a namespaced alias (`<project>::<module>`) that consumers link. Executables only parse args, configure, wire, and call libraries.
 - Visibility: `PRIVATE` by default; `PUBLIC` only if the dependency's types appear in public headers; `INTERFACE` for header-only. Same for include dirs. Keep the `PUBLIC` set minimal.
-- Levelization: libraries acyclic, low → high. A lower library never includes a higher one. Break cycles by extraction or interface inversion.
-- Public headers minimal: forward-declare; no heavy third-party or platform headers (`<windows.h>`, SDKs).
+- Link what you include: every module whose header you include is a direct `target_link_libraries` dependency, never reached through a transitive `PUBLIC`.
+- Levelization: libraries acyclic, low → high. A lower library never includes a higher one. Break cycles by extraction or interface inversion. No include cycles between headers either.
+- Public headers minimal: forward-declare; no heavy third-party or platform headers (`<windows.h>`, SDKs). Third-party types in public signatures only when they are a documented part of the contract.
+- Private headers (`src/<module>/`) and `detail` namespaces stay inside their module and are never installed.
 - PIMPL (`std::unique_ptr<Impl>`, destructor defined in the `.cpp`) for public classes with volatile internals, heavy deps, or stable-ABI needs.
-- Runtime boundary: abstract interface (pure virtuals) owned by the consumer. Compile-time customization: concept-constrained templates. Don't use templates to avoid a real interface at an architectural boundary.
+- Runtime boundary: abstract interface (pure virtuals) owned by the consumer. Compile-time customization: concept-constrained templates. Don't use templates to avoid a real interface at an architectural boundary. A virtual interface needs a boundary role or a second implementation; template machinery needs a second use.
 - OS APIs, hardware, third-party SDKs wrapped in an adapter library behind your own interface; `#ifdef` only there.
-- Shared libraries: `-fvisibility=hidden`, export via `GenerateExportHeader`. No STL types, exceptions, or inline-changing classes across an ABI unless same toolchain and flags; otherwise C API (`extern "C"`, opaque handles). Any change to exported layout, vtable order, or inline functions is an ABI break: report it.
+- Shared libraries: `-fvisibility=hidden`, export via `GenerateExportHeader`. No STL types, exceptions, or inline-changing classes across an ABI unless same toolchain and flags; otherwise C API (`extern "C"`, opaque handles). Any change to exported layout, vtable order, or inline functions is an ABI break: report it, and bump the target's `SOVERSION` (`VERSION` follows `project(VERSION)`).
+- Language bindings (pybind11, SWIG, C++/CLI, MEX) are adapters: their own target, a thin layer over the public C++ API, no business logic, C++ exceptions translated to the target language.
 - No non-trivial globals whose constructors depend on other globals (static init order). Use function-local statics or explicit init from the composition root.
 - No exceptions crossing boundaries that don't use them (C APIs, C callbacks, threads, `noexcept`); translate them.
 
@@ -95,8 +99,9 @@ tests/<module>/                    # mirrors src/
 - Include what you use; forward-declare to cut includes.
 - Include order: own header, project, third-party, standard; each group sorted.
 - Headers contain declarations, templates, `constexpr`/`inline` only.
-- Everything in the project namespace. Anonymous namespace for translation-unit-local helpers; no `static` free functions in new code.
+- Everything in the project namespace, nested per module (`<project>::<module>`), internals in `detail`. Anonymous namespace for translation-unit-local helpers; no `static` free functions in new code.
 - No macros for constants or functions. Macros only for conditional compilation, uppercase with project prefix.
+- Public API documented in the header, Doxygen syntax (`///`, `@brief`, `@param`, `@return`, `@throws`, `@pre`) unless the project uses another.
 
 ## 11. Templates
 - C++20 concepts, not SFINAE. `if constexpr` over tag dispatch.
@@ -110,6 +115,7 @@ tests/<module>/                    # mirrors src/
 - `mutable` mutexes when guarding state modified in `const` methods.
 - Never hold a lock while calling callbacks or doing I/O.
 - `std::condition_variable` waits use a predicate.
+- GUI: widgets touched only on the GUI thread; cross-thread updates via queued signals or `QMetaObject::invokeMethod` (Qt), or the toolkit's equivalent.
 
 ## 13. Performance
 - Move over copy; never `std::move` a local being returned (disables NRVO).

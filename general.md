@@ -9,12 +9,15 @@ Applies to all coding. `cpp.md` / `python.md` extend this file and take preceden
 4. Non-trivial change (several files or public interfaces): state the approach first.
 5. Verify before claiming done: build, tests, linters, formatters. Never claim unexecuted results; state what wasn't verified.
 6. No `TODO`, stubs, `pass`, `...`, or fake data unless requested. Say if something can't be implemented.
+7. Propagate renames and removals: an option, target, script, config key, or branch is updated everywhere it is referenced (README, scripts, CI, docs) in the same change.
 
 ## 2. Design
 Goal: a line's behavior is predictable from local code and the contracts of the components it directly touches. Reading the wider codebase should never be required.
-- KISS / YAGNI. No speculative abstractions, knobs, or plugins.
+- KISS / YAGNI. No speculative abstractions, knobs, or plugins; no pass-through layer or wrapper without a boundary, variation, or decoupling role.
 - Single responsibility: one function = one job; one module = one concern.
 - Composition over inheritance; inheritance only for true polymorphic is-a.
+- Substitutability: an override honors the whole base contract; it never refuses an operation ("not supported"), silently does nothing, or demands more from callers.
+- Open/closed where variants exist: a new variant is a new type plus one registration point, not edits to switches or lists spread across modules.
 - Pure core, effectful shell: business logic is pure; effects live at the edges.
 - Command-query separation: a function either performs a side effect or returns a value, never both.
 - No hidden inputs: globals, env, clock, filesystem, and permissions are parameters, never read implicitly.
@@ -30,6 +33,7 @@ Goal: a line's behavior is predictable from local code and the contracts of the 
 - No abbreviations except universal ones (`id`, `url`, `http`, loop `i`).
 - Units in names when not carried by the type (`timeout_ms`).
 - Avoid `Manager`, `Helper`, `Util`, `Data`, `Info` unless meaningful.
+- One term per domain concept, the same across modules, code, and docs. Define domain terms and acronyms where introduced (doc comment) or in the project glossary.
 
 ## 4. Functions
 - Short and focused; a section comment means split it.
@@ -54,6 +58,9 @@ Goal: a line's behavior is predictable from local code and the contracts of the 
 - State the caller's obligations explicitly.
 - A wrong comment is worse than none.
 - Code, identifiers, comments, and commit messages in English.
+- Docs change with the code: README, architecture docs, module docs, and diagrams are updated in the same change as what they describe.
+- Each module states its role, what it offers, and what it hides (module README, header, or package docstring).
+- In docs, each fact lives in one place; elsewhere, link to it. Diagrams in Mermaid, ~15 nodes at most, inside the section they illustrate.
 
 ## 7. Testing
 - New behavior gets tests. Bug fixes get a regression test that fails before the fix.
@@ -82,12 +89,14 @@ Goal: a line's behavior is predictable from local code and the contracts of the 
 ## 10. Concurrency
 - Prefer: no shared mutable state → message passing → locks.
 - Document the synchronization strategy for every shared mutable datum.
+- Document thread affinity: which thread may call each public API, and which component owns each thread or task.
 - Hold locks for the shortest time; never call unknown code while holding one.
 - Cancellation and timeouts on every blocking operation.
 
 ## 11. Dependencies
 - Standard library first. Third-party only with substantial value, active maintenance, compatible license.
 - Pin versions (lock files). Mention every new dependency.
+- Obtain them through the project's package manager or a pinned submodule; never copy third-party sources or hard-code system paths. One version per dependency across manifests, submodules, and CI.
 
 ## 12. Logging
 - Structured, leveled (`debug`, `info`, `warning`, `error`). No `print`/`cout` debugging left behind.
@@ -105,4 +114,5 @@ Goal: a line's behavior is predictable from local code and the contracts of the 
 - [ ] Existing and new tests pass
 - [ ] No placeholders, debug output, or commented-out code
 - [ ] Public APIs documented
+- [ ] Docs, diagrams, README, scripts, and CI consistent with the change
 - [ ] Limitations and unverified points reported
