@@ -1,6 +1,6 @@
 # General Coding Guidelines
 
-Applies to all coding. `rules/cpp.md` / `rules/python.md` extend this file and take precedence on conflicts. Architecture: `architecture.md`.
+Applies to all coding. `rules/*.md` extend this file and take precedence on conflicts. Architecture: `architecture.md`.
 
 Precedence: explicit user request > project conventions (project `CLAUDE.md`, linter/formatter configs, ADRs) > these guidelines > existing code. Existing code that deviates is not a convention: in the code you touch, move gradually toward these guidelines.
 
