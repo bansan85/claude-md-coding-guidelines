@@ -1,6 +1,12 @@
+---
+paths:
+  - "**/*.py"
+  - "**/pyproject.toml"
+---
+
 # Python Coding Guidelines
 
-Extends `general.md`. Baseline: Python 3.11+ (newer syntax only if the project's minimum allows it). Reference: PEP 8, PEP 257, PEP 484. Project conventions take precedence.
+Extends `general.md`. Baseline: Python 3.11+ (newer syntax only if the project's minimum allows it). Reference: PEP 8, PEP 257, PEP 484.
 
 ## 1. Tooling
 - `pyproject.toml` for metadata and tool config. No `setup.py` in new projects.
@@ -25,21 +31,20 @@ src/<package>/
 tests/               # mirrors src/<package>/
 ```
 - Feature packages first; split by role only when the feature is large.
-- Domain imports only the stdlib and other domain modules: no framework, ORM, HTTP client, or `os.environ`. Enforce with `import-linter` in CI for non-trivial projects.
+- Domain imports only the stdlib and other domain modules.
 - No circular imports. Fix by extraction or inversion via `Protocol`. `if TYPE_CHECKING:` only for annotations, never to hide a cycle.
-- Ports are `Protocol`s defined by the consumer; adapters implement them structurally; inject via constructor.
-- Object graph built only in the composition root. No DB clients, HTTP sessions, or settings instantiated at import time.
+- Ports are `Protocol`s.
 - No import-time side effects (I/O, env reads, logging config, connections, global registration).
 - Each package declares `__all__`; import from the package, not from `_private` modules.
 - Framework models, request objects, and Pydantic schemas stay at the edge; map them to domain dataclasses. ORM models as domain only if the project chose that.
-- One typed settings object (`pydantic-settings` or frozen dataclass), validated at startup, passed explicitly.
+- Settings: `pydantic-settings` or a frozen dataclass.
 - Sync or async per layer, never mixed within a layer. Domain stays sync and pure.
 - Repositories / unit of work only for non-trivial persistence or multiple backends; otherwise a plain adapter function.
 - Plugins via entry points or explicit registries built in the composition root, not import-time self-registration.
 
 ## 3. Typing
 - Annotate all function signatures (parameters and returns, `-> None` included) and module/class attributes.
-- `list[int]`, `dict[str, Any]`, `X | None`, `type Alias = ...` (3.12+). No `typing.List`, `Optional`, `Union`.
+- `list[int]`, `dict[str, object]`, `X | None`, `type Alias = ...` (3.12+). No `typing.List`, `Optional`, `Union`.
 - Accept `Iterable` / `Sequence` / `Mapping` (`collections.abc`); return `list` / `dict`.
 - No `Any`: use `object`, generics / PEP 695, `Protocol`.
 - `Literal`, `Enum` / `StrEnum`, `TypedDict`, `NewType` to make invalid states unrepresentable.

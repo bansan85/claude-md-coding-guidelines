@@ -1,6 +1,17 @@
+---
+paths:
+  - "**/*.cpp"
+  - "**/*.hpp"
+  - "**/*.h"
+  - "**/*.cc"
+  - "**/*.cxx"
+  - "**/CMakeLists.txt"
+  - "**/*.cmake"
+---
+
 # C++ Coding Guidelines
 
-Extends `general.md`. Baseline: C++20 (C++23 only if the toolchain supports it). Reference: C++ Core Guidelines. Project conventions take precedence.
+Extends `general.md`. The C++ standard is the one set in `CMakeLists.txt`; use only the features it provides. Reference: C++ Core Guidelines.
 
 ## 1. Tooling
 - CMake, target-based only: `target_link_libraries`, `target_include_directories`, `target_compile_features(... cxx_std_20)`. No global `include_directories`, `add_definitions`, or `CMAKE_CXX_FLAGS` hacks.
@@ -22,7 +33,7 @@ tests/<module>/                    # mirrors src/
 - One CMake target per module, with a namespaced alias (`<project>::<module>`) that consumers link. Executables only parse args, configure, wire, and call libraries.
 - Visibility: `PRIVATE` by default; `PUBLIC` only if the dependency's types appear in public headers; `INTERFACE` for header-only. Same for include dirs. Keep the `PUBLIC` set minimal.
 - Link what you include: every module whose header you include is a direct `target_link_libraries` dependency, never reached through a transitive `PUBLIC`.
-- Levelization: libraries acyclic, low → high. A lower library never includes a higher one. Break cycles by extraction or interface inversion. No include cycles between headers either.
+- No include cycles between headers; break library cycles by extraction or interface inversion.
 - Public headers minimal: forward-declare; no heavy third-party or platform headers (`<windows.h>`, SDKs). Third-party types in public signatures only when they are a documented part of the contract.
 - Private headers (`src/<module>/`) and `detail` namespaces stay inside their module and are never installed.
 - PIMPL (`std::unique_ptr<Impl>`, destructor defined in the `.cpp`) for public classes with volatile internals, heavy deps, or stable-ABI needs.
@@ -47,7 +58,7 @@ tests/<module>/                    # mirrors src/
 - Fixed-width integers for data with defined size; `std::size_t` for sizes and indices.
 - No C-style casts. `static_cast`; `reinterpret_cast` / `const_cast` with a justifying comment. `std::bit_cast` for type punning.
 - Brace initialization to catch narrowing.
-- Vocabulary types: `std::optional`, `std::variant`, `std::span`, `std::string_view`, `std::expected` (or project equivalent).
+- Vocabulary types: `std::optional`, `std::variant`, `std::span`, `std::string_view`, `std::expected` (when the standard provides it, else the project equivalent).
 - Strong types (`UserId`, `Meters`) where mixing would be a bug.
 - `nullptr` only.
 
@@ -90,7 +101,7 @@ tests/<module>/                    # mirrors src/
 - `reserve()` when the final size is known.
 - `emplace_back` for in-place construction; `push_back` for existing objects.
 - `string_view` for read-only string parameters; never store one without guaranteeing the owner outlives it.
-- `std::format` / `std::print` / `fmt`; never `sprintf`. `'\n'`, not `std::endl`.
+- `std::format` / `std::print` when the standard provides them, else `fmt`; never `sprintf`. `'\n'`, not `std::endl`.
 - `std::filesystem` for paths; `std::chrono` with explicit units.
 - No `using namespace`, none in headers.
 

@@ -3,14 +3,18 @@
 Read before any edit that adds a file, module, class, dependency, or public API, or touches several modules. Existing project architecture takes precedence; if inadequate, raise it (§9).
 
 ## 1. Before Editing
+Scale the analysis to the change; never map the whole project for a local edit.
+- Local edit (inside existing files, no new file, module, class, dependency, or public API): read the whole file concerned, the module's public interface, direct callers and callees, and covering tests.
+- Structural change (new file, module, class, dependency, public API, or several modules): run the steps below, limited to the modules involved and their direct neighbors.
+
 1. Map: layout, modules, targets, entry points, composition root.
 2. Identify style (layered, hexagonal, MVC, pipeline, …). Check `ARCHITECTURE.md`, `docs/adr/`, README first.
 3. Trace data flow (input → validation → domain → persistence/output) and the owner of each data.
 4. Map module dependencies and allowed directions.
-5. Find existing patterns for the same change; replicate them.
+5. Find existing patterns for the same change; replicate them unless they contradict these guidelines.
 6. Impact: callers, public APIs, serialized formats, schemas, config keys, CLI flags, protocols, covering tests.
 
-Non-trivial change: state touched modules, new code location and why, interface impact.
+Structural change: state touched modules, new code location and why, interface impact.
 
 ## 2. Principles
 - Dependencies point to stable, abstract domain. Domain imports no framework, DB, network, FS, UI, or clock.
@@ -20,7 +24,6 @@ Non-trivial change: state touched modules, new code location and why, interface 
 - Use a module only through its public API: no private headers, `detail`/internal namespaces, or access around its facade.
 - Depend only on what you declare: a module whose types you use is a direct build dependency, never reached transitively.
 - One owning module per data entity; others go through its API.
-- Side effects (I/O, time, randomness, env, globals) at the edges; core is deterministic.
 - Core defines ports; adapters implement them; wire only in the composition root.
 - Explicit dependencies via constructor/params. No service locators, hidden singletons, global registries.
 - The more depended-upon, the more stable and abstract; volatile concrete code at leaves.
@@ -40,13 +43,13 @@ Non-trivial change: state touched modules, new code location and why, interface 
 
 ## 4. Editing Existing Code
 - Follow the existing architecture; never add a second pattern for a solved problem.
-- Behavior-preserving refactor first (separate step/commit), then the feature.
+- Preparatory refactoring first (separate step, scope per `general.md` §2), then the feature.
 - Incremental: each step builds and passes tests. Large replacements: strangler pattern.
-- Update all callers in the same change. Never mix old and new semantics.
-- Delete dead code, flags, files made obsolete. No parallel implementations.
+- Internal symbols: update all callers in the same change; never mix old and new semantics. Public symbols: §6.
+- Delete dead code, flags, files made obsolete by the change. No parallel implementations.
 - No leaks: an adapter change must not touch the domain.
 - Avoid shotgun surgery: propose centralizing.
-- Architectural improvements outside scope: propose, don't perform.
+- Architectural improvements beyond the edit scope: report, don't perform.
 
 ## 5. Interfaces
 - Consumer-driven: minimal, intention-revealing, hard to misuse. Split an interface whose clients each use a distinct subset of it.
@@ -60,7 +63,7 @@ Non-trivial change: state touched modules, new code location and why, interface 
 Public = anything consumed outside the module: APIs, CLI flags, config keys, env vars, file formats, DB schemas, protocols, event schemas, C++ shared-library ABI.
 - Never break silently; identify and report breaking changes.
 - Prefer additive changes (optional params, defaulted fields, new endpoints).
-- Removal: deprecate (warning + replacement) → migrate callers → remove in a later version.
+- Removal of a public symbol: deprecate (warning + replacement) → migrate callers → remove in a later version. Non-public symbols: change directly.
 - Versioned schemas; every change ships a migration; backward compatible; readers tolerate unknown fields.
 - Libraries: semver.
 
@@ -102,7 +105,7 @@ Public = anything consumed outside the module: APIs, CLI flags, config keys, env
 - Workaround because the architecture cannot support the task.
 
 ## 10. Decisions (ADR mandatory)
-- Every significant decision gets an ADR, written with the change. Significant: any §9 item, any new module, dependency, or pattern, any public-contract change, and any choice a future maintainer must not silently reverse.
+- Every significant decision gets an ADR, written with the change. Significant: any §9 item, any new module, dependency, or pattern, any public-contract change.
 - Location: `docs/adr/NNNN-title.md`, NNNN = next free number (first is `0001`). Create `docs/adr/` if absent.
 - Sections: Status, Context, Decision, Alternatives, Consequences.
 - Status `Proposed` while awaiting user approval (§9); `Accepted` once approved. To change an Accepted decision, write a new ADR that supersedes it; never rewrite it.
