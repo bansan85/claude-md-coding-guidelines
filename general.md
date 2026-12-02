@@ -11,10 +11,14 @@ Applies to all coding. `cpp.md` / `python.md` extend this file and take preceden
 6. No `TODO`, stubs, `pass`, `...`, or fake data unless requested. Say if something can't be implemented.
 
 ## 2. Design
+Goal: a line's behavior is predictable from local code and the contracts of the components it directly touches. Reading the wider codebase should never be required.
 - KISS / YAGNI. No speculative abstractions, knobs, or plugins.
 - Single responsibility: one function = one job; one module = one concern.
 - Composition over inheritance; inheritance only for true polymorphic is-a.
-- Pure core, effectful shell: inject I/O, time, randomness.
+- Pure core, effectful shell: business logic is pure; effects live at the edges.
+- Command-query separation: a function either performs a side effect or returns a value, never both.
+- No hidden inputs: globals, env, clock, filesystem, and permissions are parameters, never read implicitly.
+- No hidden outputs: if a function writes or mutates, its name and signature make that obvious.
 - Make invalid states unrepresentable: enums, value objects, variants over flags, magic strings, sentinels.
 - Immutable by default.
 - Explicit over implicit; no hidden side effects.
@@ -45,7 +49,9 @@ Applies to all coding. `cpp.md` / `python.md` extend this file and take preceden
 ## 6. Comments and Documentation
 - Code says what and how; comments say why.
 - No obvious comments; no commented-out code.
-- Document every public API: purpose, parameters, return, errors, thread-safety, ownership/lifetime when relevant.
+- Document every public API. Non-trivial functions and methods state their contract: preconditions, return value, failure behavior (errors, edge cases), plus thread-safety and ownership/lifetime when relevant.
+- Document only committed behavior, not incidental implementation details.
+- State the caller's obligations explicitly.
 - A wrong comment is worse than none.
 - Code, identifiers, comments, and commit messages in English.
 
