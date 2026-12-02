@@ -1,123 +1,109 @@
 # Architecture Guidelines
 
-Rules for designing and editing code at the system level: where code goes, how modules depend on each other, and how to change an existing codebase without degrading its structure. Read this before any edit that adds a file, module, class, dependency, or public API, or that touches more than one module. Existing project architecture takes precedence over these guidelines; if it is inadequate for the task, raise it (see §9) rather than silently diverging.
+Read before any edit that adds a file, module, class, dependency, or public API, or touches several modules. Existing project architecture takes precedence; if inadequate, raise it (§9).
 
-## 1. Before Editing: Build an Architectural Map
+## 1. Before Editing
+1. Map: layout, modules, targets, entry points, composition root.
+2. Identify style (layered, hexagonal, MVC, pipeline, …). Check `ARCHITECTURE.md`, `docs/adr/`, README first.
+3. Trace data flow (input → validation → domain → persistence/output) and the owner of each data.
+4. Map module dependencies and allowed directions.
+5. Find existing patterns for the same change; replicate them.
+6. Impact: callers, public APIs, serialized formats, schemas, config keys, CLI flags, protocols, covering tests.
 
-Do not edit code you have not situated in the architecture. Before the first edit:
+Non-trivial change: state touched modules, new code location and why, interface impact.
 
-1. **Identify the structure.** Top-level layout, modules/packages/libraries, build targets, entry points (main, CLI, services, handlers), and the composition root (where objects are wired together).
-2. **Identify the architectural style** in use: layered, hexagonal (ports & adapters), clean architecture, modular monolith, pipeline, plugin-based, MVC, event-driven, etc. Look for existing documentation (`ARCHITECTURE.md`, `docs/adr/`, README) first.
-3. **Trace the data flow** for the feature you are changing: input → validation → domain logic → persistence/output. Note which module owns each piece of data.
-4. **Map the dependency graph** of the modules involved: who depends on whom, which direction is allowed, and which boundaries exist (layers, libraries, processes, network).
-5. **Find the existing patterns** for the same kind of change (how other endpoints, commands, parsers, or repositories are implemented) and replicate them.
-6. **Run an impact analysis**: list every caller of the code you will change, every public API, serialized format, database schema, config key, CLI flag, or wire protocol affected, and every test covering the area.
+## 2. Principles
+- Dependencies point to stable, abstract domain. Domain imports no framework, DB, network, FS, UI, or clock.
+- Module dependencies form a DAG. No cycles.
+- High cohesion, low coupling; narrow explicit interfaces.
+- Modules expose a small API and hide internals and tables.
+- One owning module per data entity; others go through its API.
+- Side effects (I/O, time, randomness, env, globals) at the edges; core is deterministic.
+- Core defines ports; adapters implement them; wire only in the composition root.
+- Explicit dependencies via constructor/params. No service locators, hidden singletons, global registries.
+- The more depended-upon, the more stable and abstract; volatile concrete code at leaves.
+- Organize by feature/domain, then layer, unless the project does otherwise.
 
-For a non-trivial change, state in a few lines: the modules touched, where the new code will live and why, and the impact on public interfaces. Then implement.
-
-## 2. Core Principles
-
-- **Dependency rule.** Dependencies point toward stable, abstract, high-level policy (the domain). The domain depends on nothing infrastructural: no framework, database, network, filesystem, UI, or clock imports in domain code.
-- **No cycles.** Module/package/library dependencies form a DAG. Never introduce a cycle; if one is needed, the design is wrong. Break it by extracting the shared concept or inverting the dependency through an interface.
-- **High cohesion, low coupling.** Things that change together live together. Modules communicate through narrow, explicit interfaces.
-- **Boundaries own their interfaces.** A module exposes a small public API and hides everything else. Other modules never reach into its internals (private files, internal classes, its database tables).
-- **Single owner per piece of data.** Each entity or table has exactly one owning module that is allowed to mutate it. Others go through its API.
-- **Side effects at the edges.** I/O, time, randomness, environment, and global state live in adapters at the boundary. The core is deterministic and testable without mocks.
-- **Dependency inversion at boundaries.** The core defines the interfaces it needs (ports); infrastructure implements them (adapters). Wire concrete implementations only in the composition root.
-- **Explicit dependencies.** Pass collaborators through constructors/parameters. No service locators, hidden singletons, or global registries for new code.
-- **Stable abstractions.** The more modules depend on something, the more stable and abstract it must be. Volatile, concrete code sits at the leaves.
-- **Organize by feature/domain first**, by technical layer second, unless the project already does otherwise. A feature's code should be findable in one place.
-
-## 3. Deciding Where New Code Goes
-
-Ask, in order:
-
-1. **Does it already exist?** Search for an existing function, type, or module doing the same thing. Extend or reuse it.
-2. **Which domain concept does it belong to?** Put it in that module. If it spans several, it probably belongs to the one that owns the data it mutates.
-3. **Which layer?**
-   - Business rules, invariants, calculations → domain/core.
-   - Orchestration of a use case (load, call domain, save, emit) → application/service layer.
-   - Talking to the outside world (DB, HTTP, files, hardware, third-party SDK) → infrastructure/adapter layer.
-   - Parsing user input and formatting output → interface/presentation layer (CLI, API handler, UI).
-   - Wiring and configuration → composition root / entry point.
-4. **Does it introduce a new dependency direction?** If the new code makes module A depend on module B, check that A → B is allowed. If not, introduce an interface owned by A and implemented on B's side.
-5. **Is a new module justified?** Create one only for a cohesive concept with its own public API and at least one clear consumer. Never create `utils`, `helpers`, `common`, or `misc` dumping grounds; name modules after what they do (`checksum`, `retry`, `time_format`).
+## 3. Where New Code Goes (in order)
+1. Already exists? Reuse/extend.
+2. Owning domain concept (or owner of the data it mutates).
+3. Layer:
+   - domain (rules, calculations)
+   - application (use-case orchestration)
+   - adapter (DB, HTTP, FS, hardware, SDK)
+   - presentation (CLI, API, UI)
+   - composition root (wiring, config)
+4. Is the new dependency A→B allowed? Otherwise, interface owned by A, implemented on B's side.
+5. New module only for a cohesive concept with its own API and a consumer. Never `utils`, `helpers`, `common`, `misc`.
 
 ## 4. Editing Existing Code
+- Follow the existing architecture; never add a second pattern for a solved problem.
+- Behavior-preserving refactor first (separate step/commit), then the feature.
+- Incremental: each step builds and passes tests. Large replacements: strangler pattern.
+- Update all callers in the same change. Never mix old and new semantics.
+- Delete dead code, flags, files made obsolete. No parallel implementations.
+- No leaks: an adapter change must not touch the domain.
+- Avoid shotgun surgery: propose centralizing.
+- Architectural improvements outside scope: propose, don't perform.
 
-- **Respect the existing architecture**, even if imperfect. Consistency beats local perfection. Do not introduce a second pattern for something the codebase already solves one way.
-- **"Make the change easy, then make the easy change."** If the current structure makes the change awkward, first do a behavior-preserving preparatory refactoring (with tests passing), then implement the feature. Keep the two as separate, identifiable steps (separate commits when committing).
-- **Incremental steps.** Each step compiles and passes tests. No big-bang rewrites. For large replacements, use the strangler pattern: introduce the new path alongside the old, migrate callers, then delete the old path.
-- **Follow every caller.** When changing a signature or behavior, update all call sites in the same change. Never leave the codebase in a state where some callers use old semantics.
-- **Delete dead code** created by your change (unused functions, flags, branches, files). Do not leave parallel implementations behind.
-- **Do not leak abstractions.** A change in one adapter (e.g., switching DB driver) must not require changes in the domain. If it does, fix the boundary.
-- **Avoid shotgun surgery.** If one conceptual change requires edits in many unrelated places, consider whether the concept should be centralized, and mention it.
-- **Keep the scope.** Architectural improvements outside the task are proposed, not performed.
+## 5. Interfaces
+- Consumer-driven: minimal, intention-revealing, hard to misuse.
+- Domain types in and out; no ORM rows, HTTP or SDK objects.
+- Document pre/postconditions, errors, thread-safety, ownership, idempotency, performance when relevant.
+- Coarse calls across expensive boundaries (process, network); fine calls inside a module.
+- Parse and validate once, at entry.
 
-## 5. Interfaces and Contracts
+## 6. Compatibility
+Public = anything consumed outside the module: APIs, CLI flags, config keys, env vars, file formats, DB schemas, protocols, event schemas, C++ shared-library ABI.
+- Never break silently; identify and report breaking changes.
+- Prefer additive changes (optional params, defaulted fields, new endpoints).
+- Removal: deprecate (warning + replacement) → migrate callers → remove in a later version.
+- Versioned schemas; every change ships a migration; backward compatible; readers tolerate unknown fields.
+- Libraries: semver.
 
-- Design interfaces from the consumer's point of view: minimal, intention-revealing, hard to misuse.
-- Interfaces take and return domain types, not infrastructure types (no ORM rows, HTTP requests, or SDK objects crossing into the core).
-- Document contracts: preconditions, postconditions, error behavior, thread-safety, ownership/lifetime, idempotency, and performance characteristics when relevant.
-- Prefer few coarse-grained calls across expensive boundaries (process, network) and fine-grained calls within a module.
-- Validate and translate data exactly once, at the boundary where it enters the system (parse, don't validate repeatedly).
+## 7. Cross-Cutting (one project-wide strategy per concern; follow it)
+- Errors: infra errors translated to domain/application errors at the boundary; presentation maps them to messages/status codes.
+- Config: loaded and validated once at startup in the composition root; passed as typed objects.
+- Logging: at boundaries and use cases, with correlation context. Domain doesn't log unless the project does.
+- Transactions: use-case level only.
+- Concurrency: the project's model only.
+- Security: authN/authZ at entry; validation at trust boundaries; secrets only in infrastructure.
 
-## 6. Compatibility and Evolution
+## 8. Anti-Patterns (flag when found)
+- God class/module
+- Cycles
+- Domain importing framework/DB/HTTP/UI
+- Layer skipping
+- `utils`/`common` or shared base modules
+- Anemic APIs / feature envy
+- Duplicated sources of truth
+- Speculative generality (single-implementation interfaces without a boundary role)
+- Global mutable state
+- Flags forking the code
 
-Treat as public anything consumed outside the module: exported APIs, CLI flags, config keys, environment variables, file formats, database schemas, network protocols, message/event schemas, and (for C++) the ABI of shared libraries.
+## 9. Stop and Ask (propose trade-offs first)
+- New top-level module, library, service, or layer.
+- New third-party dependency.
+- Breaking change to a public API, format, schema, protocol, or ABI.
+- New pattern, framework, or concurrency model.
+- Change to a cross-cutting strategy.
+- Workaround because the architecture cannot support the task.
 
-- **Never break a public contract silently.** Identify breaking changes explicitly and report them.
-- Prefer additive changes: new optional parameters, new fields with defaults, new endpoints/functions.
-- To remove or change behavior: deprecate (with warning and replacement), migrate callers, then remove in a later version.
-- Data formats and schemas are versioned. Every schema change ships with a migration and is backward compatible with data already stored. Readers tolerate unknown fields where the format allows it.
-- Follow semantic versioning for libraries.
+## 10. Decisions (ADR mandatory)
+- Every significant decision gets an ADR, written with the change. Significant: any §9 item, any new module, dependency, or pattern, any public-contract change, and any choice a future maintainer must not silently reverse.
+- Location: `docs/adr/NNNN-title.md`, NNNN = next free number (first is `0001`). Create `docs/adr/` if absent.
+- Sections: Status, Context, Decision, Alternatives, Consequences.
+- Status `Proposed` while awaiting user approval (§9); `Accepted` once approved. To change an Accepted decision, write a new ADR that supersedes it; never rewrite it.
+- Existing project ADR format takes precedence.
+- Final report lists every ADR path.
 
-## 7. Cross-Cutting Concerns
-
-Each concern has one strategy for the whole project. Find and follow it; do not invent a new one locally.
-
-- **Errors:** which layer raises, which translates, which reports. Infrastructure errors are translated into domain/application errors at the boundary; the presentation layer turns them into user-facing messages or status codes.
-- **Configuration:** loaded and validated once at startup in the composition root, then passed down as typed objects. No configuration reads deep inside the code.
-- **Logging/observability:** at boundaries and use-case level, with correlation context. The domain does not log unless the project does so.
-- **Transactions and consistency:** defined at the use-case (application) level, not inside domain objects or deep in repositories.
-- **Concurrency model:** threads, async, processes, actors. Identify which one the project uses and which code is allowed to run concurrently. Do not introduce a second model.
-- **Security boundaries:** authentication and authorization at the entry layer; input validation at trust boundaries; secrets handled only by infrastructure.
-
-## 8. Anti-Patterns to Avoid (and Flag When Found)
-
-- God class/module accumulating unrelated responsibilities.
-- Cyclic dependencies between modules or packages.
-- Domain code importing framework, DB, HTTP, or UI code.
-- Layer skipping (presentation calling the database directly) when layers exist.
-- `utils`/`common` grab-bags; shared "base" modules everything depends on.
-- Anemic APIs exposing internal state that others manipulate (feature envy).
-- Duplicated sources of truth for the same data or configuration.
-- Speculative generality: interfaces with a single implementation and no test or planned need, unless they mark an architectural boundary.
-- Global mutable state and singletons used for dependency access.
-- Boolean/config flags that fork the code into parallel implementations.
-
-## 9. When to Stop and Ask
-
-Pause and propose (with the trade-offs) instead of proceeding when the change requires:
-
-- Creating a new top-level module, library, service, or layer.
-- Adding a third-party dependency.
-- Changing a public API, data format, schema, protocol, or ABI in a breaking way.
-- Introducing a new pattern, framework, or concurrency model.
-- Changing a cross-cutting strategy (error handling, configuration, logging, persistence).
-- Working around the existing architecture because it does not support the task.
-
-## 10. Recording Decisions
-
-For any significant architectural decision taken during the task, write a short Architecture Decision Record if the project uses ADRs (`docs/adr/NNNN-title.md`): context, decision, alternatives considered, consequences. Otherwise, summarize the decision and its rationale in the final report.
-
-## 11. Architecture Checklist (after editing)
-
-- [ ] New code lives in the module/layer that owns the concept.
-- [ ] No new dependency cycle; all new dependencies follow the allowed direction.
-- [ ] Domain/core code has no new infrastructure imports.
-- [ ] Public interfaces are minimal, documented, and use domain types.
-- [ ] All callers updated; no dead or parallel code paths left behind.
-- [ ] Breaking changes to public contracts identified and reported (or avoided).
-- [ ] Cross-cutting concerns follow the project-wide strategy.
-- [ ] Preparatory refactoring separated from the behavior change.
+## 11. Checklist (after editing)
+- [ ] Code in the owning module/layer
+- [ ] No new cycle; dependencies in allowed direction
+- [ ] No new infra imports in domain
+- [ ] Public interfaces minimal, documented, use domain types
+- [ ] All callers updated; no dead or parallel paths
+- [ ] Breaking changes reported or avoided
+- [ ] Cross-cutting concerns follow project strategy
+- [ ] Preparatory refactoring separated from behavior change
+- [ ] ADR written for each significant decision (§10)

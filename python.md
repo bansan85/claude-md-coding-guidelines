@@ -1,163 +1,129 @@
 # Python Coding Guidelines
 
-Extends `general.md`. Baseline: **Python 3.11+** (use newer syntax only if the project's minimum version allows it). Reference: PEP 8, PEP 257, PEP 484. Existing project conventions take precedence.
+Extends `general.md`. Baseline: Python 3.11+ (newer syntax only if the project's minimum allows it). Reference: PEP 8, PEP 257, PEP 484. Project conventions take precedence.
 
 ## 1. Tooling
+- `pyproject.toml` for metadata and tool config. No `setup.py` in new projects.
+- `uv` (or the project's tool: Poetry, pip-tools). Always a virtualenv; never the system interpreter.
+- `ruff check --fix`, `ruff format`. Rules: `E, F, W, I, N, UP, B, A, C4, SIM, RET, PTH, RUF, S, PL`.
+- `mypy --strict` or `pyright` strict. No `# type: ignore` unless `# type: ignore[code]  # reason`.
+- `pytest` + `pytest-cov`. `src/` layout.
 
-- Project metadata and tool configuration in `pyproject.toml`. No `setup.py` for new projects.
-- Dependency/environment management: `uv` (or the project's existing tool: Poetry, pip-tools). Always use a virtual environment; never install into the system interpreter.
-- Lint and format with `ruff` (`ruff check --fix`, `ruff format`). Recommended rule sets: `E, F, W, I, N, UP, B, A, C4, SIM, RET, PTH, RUF, S, PL`.
-- Type-check with `mypy --strict` or `pyright` in strict mode. New code must pass with no `# type: ignore` unless justified with an error code and comment (`# type: ignore[attr-defined]  # reason`).
-- Tests with `pytest` (+ `pytest-cov`). Use `src/` layout for packages.
-
-## 2. Architecture and Package Design
-
-Apply `architecture.md` with these Python specifics.
-
-- **Project layout** (unless the project has its own):
-  ```
-  src/<package>/
-      __init__.py          # minimal: public API re-exports + __all__
-      __main__.py          # `python -m package` entry point
-      cli.py | app.py      # composition root: config, wiring, startup
-      <feature_a>/         # feature/domain packages
-          domain.py        # entities, value objects, rules (pure)
-          service.py       # use cases / orchestration
-          ports.py         # Protocols the service depends on
-          adapters/        # DB, HTTP, filesystem implementations
-      config.py            # typed settings, loaded once
-  tests/                   # mirrors src/<package>/
-  ```
-  Feature packages first; inside a feature, split by role only when the feature is large enough to need it.
-- **Dependency direction enforced.** Domain modules import only the standard library and other domain modules: no framework, ORM, HTTP client, or `os.environ`. Encode allowed directions with `import-linter` contracts (layers, independence, forbidden imports) when the project is non-trivial, and run it in CI.
-- **No circular imports.** A cycle (even one "fixed" with a local import) signals a misplaced responsibility: extract the shared concept or invert with a `Protocol`. `if TYPE_CHECKING:` imports are allowed only for annotations, not to hide real cycles.
-- **Ports as `Protocol`s** defined in the consuming module; adapters implement them structurally without importing the consumer's internals. Inject them via constructor parameters.
-- **Composition root.** Object graph built in one place (`cli.py`, `app.py`, framework startup hook). No module instantiates its own DB clients, HTTP sessions, or settings at import time.
-- **No import-time side effects.** Importing a module must not do I/O, read environment variables, configure logging, open connections, or register global state. Do it in functions called from the entry point.
-- **Public API surface.** Each package declares `__all__`; consumers import from the package (`from package.feature import Service`), not from private submodules (`_impl.py`). Underscore-prefixed modules and names are internal.
-- **Frameworks at the edge.** Django/FastAPI/Flask models, request objects, and Pydantic API schemas stay in the interface/adapter layer. Map them to domain dataclasses at the boundary. Do not let ORM models become the domain model unless the project deliberately chose that (e.g., a Django-centric app); then follow it consistently.
-- **Settings.** One typed settings object (`pydantic-settings` or a frozen dataclass), validated at startup, passed down explicitly. Never read `os.environ` deep inside the code.
-- **Sync/async boundary.** Decide per layer whether code is sync or async; do not mix within a layer. Async infects callers: keep the domain sync and pure, make adapters and services async only when the I/O model requires it.
-- **Repositories / unit of work** only when the domain has non-trivial persistence logic or multiple storage backends; otherwise a plain adapter function is enough.
-- **Plugins/extension points** via entry points (`[project.entry-points]`) or explicit registries built in the composition root, not via import-time self-registration.
+## 2. Package Design
+Apply `architecture.md`. Layout (unless the project has its own):
+```
+src/<package>/
+    __init__.py      # public re-exports + __all__
+    __main__.py      # `python -m package`
+    cli.py | app.py  # composition root
+    <feature>/
+        domain.py    # pure entities, value objects, rules
+        service.py   # use cases
+        ports.py     # Protocols the service depends on
+        adapters/    # DB, HTTP, FS implementations
+    config.py        # typed settings, loaded once
+tests/               # mirrors src/<package>/
+```
+- Feature packages first; split by role only when the feature is large.
+- Domain imports only the stdlib and other domain modules: no framework, ORM, HTTP client, or `os.environ`. Enforce with `import-linter` in CI for non-trivial projects.
+- No circular imports. Fix by extraction or inversion via `Protocol`. `if TYPE_CHECKING:` only for annotations, never to hide a cycle.
+- Ports are `Protocol`s defined by the consumer; adapters implement them structurally; inject via constructor.
+- Object graph built only in the composition root. No DB clients, HTTP sessions, or settings instantiated at import time.
+- No import-time side effects (I/O, env reads, logging config, connections, global registration).
+- Each package declares `__all__`; import from the package, not from `_private` modules.
+- Framework models, request objects, and Pydantic schemas stay at the edge; map them to domain dataclasses. ORM models as domain only if the project chose that.
+- One typed settings object (`pydantic-settings` or frozen dataclass), validated at startup, passed explicitly.
+- Sync or async per layer, never mixed within a layer. Domain stays sync and pure.
+- Repositories / unit of work only for non-trivial persistence or multiple backends; otherwise a plain adapter function.
+- Plugins via entry points or explicit registries built in the composition root, not import-time self-registration.
 
 ## 3. Typing
-
-- Type-annotate all function signatures (parameters and return values), including `-> None`, and all module/class-level attributes.
-- Modern syntax: `list[int]`, `dict[str, Any]`, `X | None`, `type Alias = ...` (3.12+). No `typing.List`, `Optional`, `Union`.
-- Accept abstract types, return concrete types: parameters as `Iterable`, `Sequence`, `Mapping` (from `collections.abc`); return `list`, `dict`.
-- Avoid `Any`. Use `object` for "anything", generics/`TypeVar` (or PEP 695 syntax) for parametric code, `Protocol` for structural typing.
-- Use `Literal`, `Enum`/`StrEnum`, `TypedDict`, `NewType` to make invalid values unrepresentable.
-- `Final` for constants; `@override` (3.12+, or `typing_extensions`) on overriding methods.
-- Use `if TYPE_CHECKING:` imports to avoid runtime import cycles.
+- Annotate all function signatures (parameters and returns, `-> None` included) and module/class attributes.
+- `list[int]`, `dict[str, Any]`, `X | None`, `type Alias = ...` (3.12+). No `typing.List`, `Optional`, `Union`.
+- Accept `Iterable` / `Sequence` / `Mapping` (`collections.abc`); return `list` / `dict`.
+- No `Any`: use `object`, generics / PEP 695, `Protocol`.
+- `Literal`, `Enum` / `StrEnum`, `TypedDict`, `NewType` to make invalid states unrepresentable.
+- `Final` for constants; `@override` on overriding methods.
 
 ## 4. Data Modeling
+- `@dataclass(frozen=True, slots=True)` by default; drop `frozen` only when mutation is required.
+- Pydantic (or the project's attrs / msgspec) for external data at boundaries.
+- `Enum` for closed sets, not string constants.
+- No raw `dict` as an ad-hoc struct; define a type.
 
-- `@dataclass(frozen=True, slots=True)` for internal value objects by default; drop `frozen` only when mutation is required.
-- Pydantic (or attrs/msgspec, per project) for validating external data at boundaries (API payloads, config files).
-- `Enum` instead of string constants for closed sets.
-- Do not pass raw `dict`s around as ad-hoc structs; define a type.
-
-## 5. Functions and Code Style
-
-- Follow PEP 8 via the formatter; max line length per project config (default 88).
-- **Never use mutable default arguments** (`def f(x=[])`). Use `None` and create inside, or `field(default_factory=list)`.
-- Keyword-only arguments (`*`) for optional/boolean parameters: `def fetch(url: str, *, timeout: float = 10.0)`.
-- Prefer comprehensions and generator expressions over `map`/`filter` with lambdas; keep them to one level of nesting.
-- Use generators for large or streaming data.
-- f-strings for formatting (except in logging calls, see §8).
-- `pathlib.Path` for all filesystem paths; never manipulate paths as strings or with `os.path`.
-- Explicit encoding for text I/O: `open(path, encoding="utf-8")`, `path.read_text(encoding="utf-8")`.
-- `enumerate`, `zip(strict=True)`, unpacking, `any`/`all` instead of index juggling.
-- `match` statements for structural dispatch on variants when clearer than `if/elif` chains.
-- Compare to `None` with `is` / `is not`. Rely on truthiness only when empty and falsy mean the same thing.
-- No wildcard imports. Absolute imports. Import order handled by ruff (`I`).
-- No global mutable state. Module-level code limited to constants, definitions, and an `if __name__ == "__main__":` guard.
+## 5. Functions and Style
+- PEP 8 via the formatter; line length per project config (default 88).
+- No mutable default arguments; use `None` or `field(default_factory=...)`.
+- Keyword-only for optional or boolean parameters: `def fetch(url: str, *, timeout: float = 10.0)`.
+- Comprehensions and generator expressions over `map`/`filter` with lambdas; one nesting level max.
+- Generators for large or streaming data.
+- f-strings, except in logging calls (§8).
+- `pathlib.Path` for all paths; never `os.path` or string paths.
+- Explicit encoding on text I/O: `encoding="utf-8"`.
+- `enumerate`, `zip(strict=True)`, unpacking, `any` / `all`.
+- `match` for variant dispatch when clearer than `elif` chains.
+- `is None` / `is not None`; rely on truthiness only when empty and falsy mean the same thing.
+- No wildcard imports; absolute imports; import order via ruff (`I`).
+- No global mutable state. Module level: constants, definitions, `if __name__ == "__main__":`.
 
 ## 6. Classes
-
-- Prefer functions and dataclasses; use a class when there is state with invariants or a polymorphic interface.
-- Composition over inheritance; `Protocol` over ABCs when structural typing suffices.
-- `@property` only for cheap, side-effect-free computed attributes.
-- `@classmethod` alternate constructors (`from_dict`, `from_path`) instead of overloaded `__init__` logic.
-- Implement `__repr__` for domain objects (dataclasses do this for you).
-- Use `_leading_underscore` for internal attributes and functions; define `__all__` for public modules.
+- Functions and dataclasses first; a class for state with invariants or a polymorphic interface.
+- Composition over inheritance; `Protocol` over ABC when structural typing suffices.
+- `@property` only for cheap, side-effect-free attributes.
+- `@classmethod` alternate constructors (`from_dict`, `from_path`).
+- `__repr__` on domain objects (dataclasses provide it).
+- `_leading_underscore` for internals; `__all__` on public modules.
 
 ## 7. Error Handling
-
-- Never use bare `except:` or `except Exception:` without re-raising or a documented reason (top-level handlers only).
-- Catch the narrowest exception possible, as close to the source as useful.
-- Chain exceptions: `raise ConfigError(f"invalid port {port!r}") from exc`.
-- Define a project base exception (`class MyLibError(Exception)`) and specific subclasses.
-- Use `try/except/else/finally` correctly; keep the `try` block minimal.
-- Context managers (`with`) for every resource: files, locks, connections, temp dirs. Write your own with `contextlib.contextmanager` when needed.
-- Do not use `assert` for runtime validation (stripped with `-O`); raise `ValueError`/`TypeError` instead.
-- Use `ExceptionGroup` / `except*` when handling concurrent task failures.
+- No bare `except:` nor `except Exception:` without re-raise or a documented reason (top-level handlers only).
+- Catch the narrowest exception, as close to the source as useful.
+- Chain: `raise ConfigError(f"invalid port {port!r}") from exc`.
+- A project base exception and specific subclasses.
+- Keep `try` minimal; use `try/except/else/finally` correctly.
+- `with` for every resource; `contextlib.contextmanager` for custom ones.
+- No `assert` for runtime validation (stripped by `-O`); raise `ValueError` / `TypeError`.
+- `ExceptionGroup` / `except*` for concurrent task failures.
 
 ## 8. Logging
-
-- `logger = logging.getLogger(__name__)` per module. Configure logging only at the application entry point, never in libraries.
-- Lazy formatting: `logger.info("loaded %d rows from %s", count, path)`, not f-strings.
-- `logger.exception(...)` inside `except` blocks to capture the traceback.
-- No `print` in library code; `print` only for actual CLI output.
+- `logger = logging.getLogger(__name__)` per module. Configure logging only at the entry point.
+- Lazy formatting: `logger.info("loaded %d rows from %s", count, path)`.
+- `logger.exception(...)` inside `except` blocks.
+- No `print` in libraries; `print` only for CLI output.
 
 ## 9. Security
-
 - `subprocess.run([...], check=True)` with an argument list; never `shell=True` with untrusted input.
-- Never `eval`/`exec` untrusted data. Never `pickle.load` / `yaml.load` untrusted data (use `yaml.safe_load`, JSON).
-- `secrets` module for tokens, never `random`.
-- Parameterized SQL queries only.
+- Never `eval` / `exec` / `pickle.load` / `yaml.load` untrusted data; use `yaml.safe_load` or JSON.
+- `secrets` for tokens, never `random`.
+- Parameterized SQL only.
 - `tempfile` for temporary files; never predictable paths in `/tmp`.
-- Set timeouts on all network calls.
+- Timeouts on all network calls.
 
 ## 10. Async
-
-- Do not mix blocking calls into async code; offload with `asyncio.to_thread` or use async libraries.
-- Use `asyncio.TaskGroup` (3.11+) for structured concurrency instead of bare `create_task` / `gather`.
-- Keep references to created tasks; never fire-and-forget.
-- Use `asyncio.timeout()` for deadlines. Handle `CancelledError` by cleaning up and re-raising, never swallowing.
+- No blocking calls in async code; offload with `asyncio.to_thread` or use async libraries.
+- `asyncio.TaskGroup` (3.11+) over bare `create_task` / `gather`.
+- Keep references to created tasks; no fire-and-forget.
+- `asyncio.timeout()` for deadlines. On `CancelledError`: clean up and re-raise, never swallow.
 - CPU-bound work: `concurrent.futures.ProcessPoolExecutor`, not threads.
 
 ## 11. Testing (pytest)
-
-- Tests in `tests/`, mirroring the package structure; files `test_*.py`, functions `test_<behavior>`.
-- Plain `assert` statements; `pytest.raises(Error, match=...)` for exceptions.
-- Fixtures for setup (scoped minimally); `tmp_path` for files; `monkeypatch` for env vars and attributes.
-- `@pytest.mark.parametrize` for input tables instead of loops in tests.
-- Mock at boundaries (network, clock, filesystem) only; use `autospec=True` when mocking.
-- Property-based tests with `hypothesis` for parsers and pure logic where valuable.
+- Tests in `tests/`, mirroring the package; files `test_*.py`, functions `test_<behavior>`.
+- Plain `assert`; `pytest.raises(Error, match=...)` for exceptions.
+- Fixtures with minimal scope; `tmp_path` for files; `monkeypatch` for env vars and attributes.
+- `@pytest.mark.parametrize` for input tables instead of loops.
+- Mock only at boundaries (network, clock, filesystem); use `autospec=True`.
+- `hypothesis` for parsers and pure logic where valuable.
 
 ## 12. Performance
-
 - Profile first (`cProfile`, `py-spy`, `scalene`).
-- Use the right structure: `set`/`dict` for membership, `collections.deque` for queues, `collections.Counter`/`defaultdict`.
-- `str.join` instead of repeated `+=` on strings in loops.
-- `functools.cache` / `lru_cache` for pure, expensive functions with hashable arguments (beware of caching on methods: it retains `self`).
-- Vectorize numerical work with NumPy/pandas/polars; avoid Python loops over arrays.
+- Right structure: `set` / `dict` for membership, `collections.deque` for queues, `Counter` / `defaultdict`.
+- `str.join`, not repeated `+=` in loops.
+- `functools.cache` / `lru_cache` for pure, expensive functions with hashable arguments (not on methods: retains `self`).
+- NumPy / pandas / polars for numerical work; no Python loops over arrays.
 
 ## 13. Packaging and CLI
-
 - Entry points via `[project.scripts]` in `pyproject.toml`.
-- CLI parsing with `argparse` (stdlib) or the project's framework (Typer/Click). `main()` returns an exit code: `raise SystemExit(main())`.
-- Configuration from environment variables / config files, validated once at startup.
+- `argparse` (stdlib) or the project's framework (Typer / Click). `main()` returns an exit code: `raise SystemExit(main())`.
+- Configuration from environment or config files, validated once at startup.
 
 ## 14. Docstrings
-
-- Google or NumPy style (per project), on all public modules, classes, and functions.
-- Do not repeat type information already in annotations; document semantics, units, raised exceptions, and side effects.
-
-```python
-def resample(signal: Sequence[float], *, rate_hz: float) -> list[float]:
-    """Resample a signal to the given rate using linear interpolation.
-
-    Args:
-        signal: Samples, uniformly spaced at the original rate.
-        rate_hz: Target sampling rate in hertz. Must be positive.
-
-    Returns:
-        The resampled signal.
-
-    Raises:
-        ValueError: If ``rate_hz`` is not positive or ``signal`` is empty.
-    """
-```
+Google or NumPy style (per project) on all public modules, classes, and functions. Don't repeat type information from annotations; document semantics, units, raised exceptions, and side effects.
