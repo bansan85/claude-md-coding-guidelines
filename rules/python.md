@@ -52,75 +52,53 @@ tests/               # mirrors src/<package>/
 ## 4. Data Modeling
 - `@dataclass(frozen=True, slots=True)` by default; drop `frozen` only when mutation is required.
 - Pydantic (or the project's attrs / msgspec) for external data at boundaries.
-- `Enum` for closed sets, not string constants.
 - No raw `dict` as an ad-hoc struct; define a type.
 
 ## 5. Functions and Style
-- PEP 8 via the formatter; line length per project config (default 88).
-- No mutable default arguments; use `None` or `field(default_factory=...)`.
 - Keyword-only for optional or boolean parameters: `def fetch(url: str, *, timeout: float = 10.0)`.
 - Comprehensions and generator expressions over `map`/`filter` with lambdas; one nesting level max.
-- Generators for large or streaming data.
-- f-strings, except in logging calls (§8).
 - `pathlib.Path` for all paths; never `os.path` or string paths.
 - Explicit encoding on text I/O: `encoding="utf-8"`.
-- `enumerate`, `zip(strict=True)`, unpacking, `any` / `all`.
-- `match` for variant dispatch when clearer than `elif` chains.
-- `is None` / `is not None`; rely on truthiness only when empty and falsy mean the same thing.
-- No wildcard imports; absolute imports; import order via ruff (`I`).
 - No global mutable state. Module level: constants, definitions, `if __name__ == "__main__":`.
 
 ## 6. Classes
 - Functions and dataclasses first; a class for state with invariants or a polymorphic interface.
 - Composition over inheritance; `Protocol` over ABC when structural typing suffices.
 - `@property` only for cheap, side-effect-free attributes.
-- `@classmethod` alternate constructors (`from_dict`, `from_path`).
-- `__repr__` on domain objects (dataclasses provide it).
-- `_leading_underscore` for internals; `__all__` on public modules.
 
 ## 7. Error Handling
 - No bare `except:` nor `except Exception:` without re-raise or a documented reason (top-level handlers only).
 - Catch the narrowest exception, as close to the source as useful.
 - Chain: `raise ConfigError(f"invalid port {port!r}") from exc`.
 - A project base exception and specific subclasses.
-- Keep `try` minimal; use `try/except/else/finally` correctly.
-- `with` for every resource; `contextlib.contextmanager` for custom ones.
 - No `assert` for runtime validation (stripped by `-O`); raise `ValueError` / `TypeError`.
 - `ExceptionGroup` / `except*` for concurrent task failures.
 
 ## 8. Logging
 - `logger = logging.getLogger(__name__)` per module. Configure logging only at the entry point.
-- Lazy formatting: `logger.info("loaded %d rows from %s", count, path)`.
+- Lazy formatting, not f-strings: `logger.info("loaded %d rows from %s", count, path)`.
 - `logger.exception(...)` inside `except` blocks.
 - No `print` in libraries; `print` only for CLI output.
 
 ## 9. Security
 - `subprocess.run([...], check=True)` with an argument list; never `shell=True` with untrusted input.
 - Never `eval` / `exec` / `pickle.load` / `yaml.load` untrusted data; use `yaml.safe_load` or JSON.
-- `secrets` for tokens, never `random`.
-- Parameterized SQL only.
-- `tempfile` for temporary files; never predictable paths in `/tmp`.
 - Timeouts on all network calls.
 
 ## 10. Async
 - No blocking calls in async code; offload with `asyncio.to_thread` or use async libraries.
-- `asyncio.TaskGroup` (3.11+) over bare `create_task` / `gather`.
-- Keep references to created tasks; no fire-and-forget.
+- `asyncio.TaskGroup` over bare `create_task` / `gather`. Keep references to created tasks; no fire-and-forget.
 - `asyncio.timeout()` for deadlines. On `CancelledError`: clean up and re-raise, never swallow.
 - CPU-bound work: `concurrent.futures.ProcessPoolExecutor`, not threads.
 
 ## 11. Testing (pytest)
 - Tests in `tests/`, mirroring the package; files `test_*.py`, functions `test_<behavior>`.
-- Plain `assert`; `pytest.raises(Error, match=...)` for exceptions.
 - Fixtures with minimal scope; `tmp_path` for files; `monkeypatch` for env vars and attributes.
-- `@pytest.mark.parametrize` for input tables instead of loops.
 - Mock only at boundaries (network, clock, filesystem); use `autospec=True`.
 - `hypothesis` for parsers and pure logic where valuable.
 
 ## 12. Performance
 - Profile first (`cProfile`, `py-spy`, `scalene`).
-- Right structure: `set` / `dict` for membership, `collections.deque` for queues, `Counter` / `defaultdict`.
-- `str.join`, not repeated `+=` in loops.
 - `functools.cache` / `lru_cache` for pure, expensive functions with hashable arguments (not on methods: retains `self`).
 - NumPy / pandas / polars for numerical work; no Python loops over arrays.
 

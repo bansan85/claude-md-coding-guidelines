@@ -1,12 +1,9 @@
 # Architecture Guidelines
 
-Read before any edit that adds a file, module, class, dependency, or public API, or touches several modules. Existing project architecture takes precedence; if inadequate, report it (§8). Apply only the structure the project already has or the change needs (KISS/YAGNI): no layer, port, or interface for a single implementation without a boundary role.
+Read before any edit that adds a file, module, class, dependency, or public API, or touches several modules. Existing project architecture takes precedence; if inadequate, report it (§8). Apply only the structure the project already has or the change needs.
 
 ## 1. Before Editing
-Scale the analysis to the change; never map the whole project for a local edit.
-- Local edit (inside existing files, no new file, module, class, dependency, or public API): read the whole file concerned, the module's public interface, direct callers and callees, and covering tests.
-- Structural change (new file, module, class, dependency, public API, or several modules): run the steps below, limited to the modules involved and their direct neighbors.
-
+Limited to the modules involved and their direct neighbors; never the whole project.
 1. Map: layout, modules, targets, entry points, composition root.
 2. Identify style (layered, hexagonal, MVC, pipeline, …). Check `ARCHITECTURE.md`, `docs/adr/`, README first.
 3. Trace data flow (input → validation → domain → persistence/output) and the owner of each data.
