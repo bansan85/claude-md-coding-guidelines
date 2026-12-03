@@ -61,8 +61,9 @@ Goal: a line's behavior is predictable from local code and the contracts of the 
 - Deterministic cleanup on every path (RAII, context managers, `finally`).
 
 ## 7. Comments and Documentation
-- Code says what and how; comments say why. No obvious comments, no commented-out code.
-- Document every public API. Non-trivial functions and methods state their contract: preconditions, return value, failure behavior (errors, edge cases), plus thread-safety and ownership/lifetime when relevant, and the caller's obligations.
+- Comments state what the code does, in as few words as possible; rationale and history go in the commit message.
+- Modify by replacement, not accretion. When a special case changes or becomes more general, rewrite code, comments, and docs for the new rule and delete the old special case, unless it still carries information. The result reads as if the old case never existed.
+- Document every public API. Non-trivial functions and methods state their contract: preconditions, return value, failure behavior (errors, edge cases), plus thread-safety, side effects and ownership/lifetime when relevant, and the caller's obligations.
 - Document only committed behavior, not incidental implementation details.
 - Code, identifiers, comments, and commit messages in English.
 - Docs change with the code: README, architecture docs, module docs, and diagrams are updated in the same change as what they describe.
