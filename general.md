@@ -18,6 +18,7 @@ Rules are defaults: deviate only for a concrete reason and mention it in the fin
 5. Verify before claiming done: build, tests, linters, formatters; state what wasn't verified.
 6. No `TODO`, stubs, `pass`, `...`, or fake data unless requested. Say if something can't be implemented.
 7. Propagate renames and removals: an option, target, script, config key, or branch is updated everywhere it is referenced (README, scripts, CI, docs) in the same change.
+8. Questions to the user: explain the question in at least 3 sentences, offer 3 detailed options, and put the recommended option first, labelled "(Recommended)".
 
 ## 2. Local Refactoring
 Edit scope: the function, class, or file section being modified, and its private helpers, when the refactoring relates to the current modification.
