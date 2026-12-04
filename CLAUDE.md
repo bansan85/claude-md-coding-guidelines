@@ -1,6 +1,6 @@
 # Coding Guidelines
 
-Global guidelines (`~/.claude`), complemented by the project's `.claude/CLAUDE.md` (build and test commands, conventions), which takes precedence.
+These global guidelines (`~/.claude`) apply together with the project's `.claude/CLAUDE.md` (build and test commands, conventions). The project file takes precedence over these global guidelines.
 
 ## Always applies
 @general.md

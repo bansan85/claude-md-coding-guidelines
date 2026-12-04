@@ -9,7 +9,7 @@ paths:
 
 # C++ Coding Guidelines
 
-Extends `general.md`. Build files: `cmake.md`. The C++ standard is the one set in `CMakeLists.txt`; use only the features it provides. Code builds clean under the project's warning, `clang-format`, and `clang-tidy` configuration. Reference: C++ Core Guidelines.
+Extends `general.md`. Build files: `cmake.md`. The C++ standard is the one set in `CMakeLists.txt`; use only the features it provides. Code builds without warnings under the project's warning settings, and it follows the `clang-format` and `clang-tidy` configurations. Reference: C++ Core Guidelines.
 
 ## 1. Physical Architecture
 Apply `architecture.md`. Layout for non-trivial projects (unless the project has its own; small ones stay flat):
@@ -24,8 +24,8 @@ tests/<module>/                    # mirrors src/
 - No include cycles between headers; break library cycles by extraction or interface inversion.
 - Public headers minimal: forward-declare, and include only lightweight headers. Third-party types in public signatures only when they are a documented part of the contract.
 - Private headers (`src/<module>/`) and `detail` namespaces stay inside their module.
-- PIMPL (`std::unique_ptr<Impl>`, destructor defined in the `.cpp`) for public classes with volatile internals, heavy deps, or stable-ABI needs.
-- Runtime boundary: abstract interface (pure virtuals) owned by the consumer. Compile-time customization: concept-constrained templates, only with a second use.
+- PIMPL (`std::unique_ptr<Impl>`, destructor defined in the `.cpp`) for public classes with internals that change often, heavy dependencies, or stable-ABI needs.
+- Runtime boundary: abstract interface (pure virtuals) owned by the consumer. Compile-time customization: concept-constrained templates, only when a second use exists.
 - OS APIs, hardware, third-party SDKs wrapped in an adapter library behind your own interface; `#ifdef` only there.
 - Shared libraries: cross the ABI with a C API (`extern "C"`, opaque handles); use STL types, exceptions, or inline-changing classes across it only with the same toolchain and flags. Any change to exported layout, vtable order, or inline functions is an ABI break: report it, and bump the target's `SOVERSION` (`cmake.md`).
 - Language bindings (pybind11, SWIG, C++/CLI, MEX) are adapters: their own target, a thin layer over the public C++ API, with C++ exceptions translated to the target language.
@@ -56,11 +56,11 @@ tests/<module>/                    # mirrors src/
 - Establish invariants in constructors; `class` with private data when there are invariants, `struct` otherwise.
 - Single-argument constructors and conversion operators: `explicit`.
 - Polymorphic bases: `public virtual` destructor, or `protected` non-virtual; delete copy.
-- `override` (and `final` where apt) on every override.
+- `override` (and `final` where appropriate) on every override.
 - Non-member, non-friend functions when no private access is needed.
 
 ## 6. Error Handling
-- Follow the project's strategy. If none: exceptions for exceptional, non-local failures (constructor invariants, I/O); `std::expected` / `std::optional` for expected, locally handled failures (parsing, lookups).
+- Follow the project's strategy. If the project has none: exceptions for exceptional, non-local failures (constructor invariants, I/O); `std::expected` / `std::optional` for expected, locally handled failures (parsing, lookups).
 - Destructors never throw. At least the basic exception guarantee; strong where cheap.
 - `assert` / contracts for programmer errors and internal invariants.
 

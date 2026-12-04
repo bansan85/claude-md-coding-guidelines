@@ -1,20 +1,20 @@
 # Architecture Guidelines
 
-Read before any edit that adds a file, module, class, dependency, or public API, or touches several modules. Existing project architecture takes precedence; if inadequate, report it (§8). Apply only the structure the project already has or the change needs.
+Read before any edit that adds a file, module, class, dependency, or public API, or touches several modules. Existing project architecture takes precedence; if it is inadequate, report it (§8). Apply only the structure the project already has or the change needs.
 
 ## 1. Before Editing
-Limited to the modules involved and their direct neighbors.
+Apply these steps only to the modules involved and their direct neighbors.
 1. Map: layout, modules, targets, entry points, composition root.
 2. Identify style (layered, hexagonal, MVC, pipeline, …). Check `ARCHITECTURE.md`, `docs/adr/`, README first.
-3. Trace data flow (input → validation → domain → persistence/output) and the owner of each data.
+3. Trace data flow (input → validation → domain → persistence/output) and the owner of each piece of data.
 4. Map module dependencies and allowed directions.
 5. Find existing patterns for the same change; replicate them unless they contradict these guidelines.
-6. Impact: callers, public APIs, serialized formats, schemas, config keys, CLI flags, protocols, covering tests.
+6. Impact: callers, public APIs, serialized formats, schemas, config keys, CLI flags, protocols, and the tests that cover them.
 
 Structural change: state touched modules, new code location and why, interface impact.
 
 ## 2. Principles
-- Dependencies point to stable, abstract domain. Domain imports no framework, DB, network, FS, UI, or clock.
+- Dependencies point toward the stable, abstract domain. Domain imports no framework, DB, network, FS, UI, or clock.
 - Module dependencies form a DAG.
 - High cohesion, low coupling; narrow explicit interfaces.
 - Modules expose a small API and hide internals and tables.
@@ -23,7 +23,7 @@ Structural change: state touched modules, new code location and why, interface i
 - One owning module per data entity; others go through its API.
 - Core defines ports; adapters implement them; wire only in the composition root.
 - Explicit dependencies via constructor/params.
-- The more depended-upon, the more stable and abstract; volatile concrete code at leaves.
+- The more other code depends on a module, the more stable and abstract it is; volatile concrete code sits at the leaves.
 - Organize by feature/domain (module boundaries follow subdomains), then layer, unless the project does otherwise.
 
 ## 3. Where New Code Goes (in order)
@@ -35,14 +35,14 @@ Structural change: state touched modules, new code location and why, interface i
    - adapter (DB, HTTP, FS, hardware, SDK)
    - presentation (CLI, API, UI)
    - composition root (wiring, config)
-4. Is the new dependency A→B allowed? Otherwise, interface owned by A, implemented on B's side.
-5. New module only for a cohesive concept with its own API and a consumer, named after that concept.
+4. Is the new dependency A→B allowed? Otherwise, A owns an interface that B implements.
+5. Create a new module only for a cohesive concept with its own API and a consumer, and name it after that concept.
 
 ## 4. Editing Existing Code
 - Follow the existing architecture.
 - Preparatory refactoring first (separate step, scope per `general.md` §2), then the feature.
-- Incremental: each step builds and passes tests. Large replacements: strangler pattern.
-- Internal symbols: update all callers in the same change. Public symbols: §6.
+- Incremental: each step builds and passes tests. For large replacements, use the strangler pattern.
+- Internal symbols: update all callers in the same change. Public symbols: follow §6.
 - Delete dead code, flags, and files made obsolete by the change.
 - No leaks: an adapter change must not touch the domain.
 - Avoid shotgun surgery: propose centralizing.
@@ -65,7 +65,7 @@ Public = anything consumed outside the module: APIs, CLI flags, config keys, env
 - Libraries: semver.
 
 ## 7. Cross-Cutting (one project-wide strategy per concern; follow it)
-- Errors: infra errors translated to domain/application errors at the boundary; presentation maps them to messages/status codes.
+- Errors: infrastructure errors translated to domain/application errors at the boundary; presentation maps them to messages/status codes.
 - Config: loaded and validated once at startup in the composition root; passed as typed objects.
 - Logging: at boundaries and use cases, with correlation context.
 - Transactions: use-case level only.
@@ -77,7 +77,7 @@ Public = anything consumed outside the module: APIs, CLI flags, config keys, env
 ## 8. Report Items
 Take the simplest option and list it in the final report:
 - New top-level module, library, service, or layer.
-- New third-party dependency.
+- A new third-party dependency.
 - Breaking change to a public API, format, schema, protocol, or ABI.
 - New pattern, framework, or concurrency model.
 - Change to a cross-cutting strategy.
@@ -95,7 +95,7 @@ Take the simplest option and list it in the final report:
 - [ ] Code in the owning module/layer
 - [ ] Dependencies follow allowed directions
 - [ ] Declared dependencies match actual use; other modules are used through their public API
-- [ ] No new infra imports in domain
+- [ ] No new infrastructure imports in domain
 - [ ] Public interfaces minimal, documented, use domain types
 - [ ] Breaking changes reported or avoided
 - [ ] ADR written for each significant decision (§9)

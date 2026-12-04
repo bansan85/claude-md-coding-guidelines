@@ -35,7 +35,7 @@ tests/               # mirrors src/<package>/
 - Ports are `Protocol`s.
 - No import-time side effects (I/O, env reads, logging config, connections, global registration).
 - Each package declares `__all__`; import from the package.
-- Framework models, request objects, and Pydantic schemas stay at the edge; map them to domain dataclasses. ORM models as domain only if the project chose that.
+- Framework models, request objects, and Pydantic schemas stay at the edge; map them to domain dataclasses. ORM models may serve as domain dataclasses only if the project chose that.
 - Settings: `pydantic-settings` or a frozen dataclass.
 - Each layer is entirely sync or entirely async. Domain stays sync and pure.
 - Repositories / unit of work only for non-trivial persistence or multiple backends; otherwise a plain adapter function.
@@ -88,8 +88,8 @@ tests/               # mirrors src/<package>/
 ## 10. Async
 - Offload blocking calls in async code with `asyncio.to_thread`, or use async libraries.
 - `asyncio.TaskGroup` over bare `create_task` / `gather`. Keep references to created tasks.
-- `asyncio.timeout()` for deadlines. On `CancelledError`: clean up and re-raise.
-- CPU-bound work: `concurrent.futures.ProcessPoolExecutor`, not threads.
+- `asyncio.timeout()` for deadlines. Clean up and re-raise on `CancelledError`.
+- CPU-bound work runs in `concurrent.futures.ProcessPoolExecutor`; threads never run it.
 
 ## 11. Testing (pytest)
 - Tests in `tests/`, mirroring the package; files `test_*.py`, functions `test_<behavior>`.
@@ -107,4 +107,4 @@ tests/               # mirrors src/<package>/
 - `argparse` (stdlib) or the project's framework (Typer / Click). `main()` returns an exit code: `raise SystemExit(main())`.
 
 ## 14. Docstrings
-Google or NumPy style (per project) on all public modules, classes, and functions. Document semantics, units, raised exceptions, and side effects.
+Write docstrings in Google or NumPy style (per project) for all public modules, classes, and functions. Document semantics, units, raised exceptions, and side effects.
