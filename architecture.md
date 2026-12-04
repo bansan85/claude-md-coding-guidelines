@@ -3,7 +3,7 @@
 Read before any edit that adds a file, module, class, dependency, or public API, or touches several modules. Existing project architecture takes precedence; if inadequate, report it (§8). Apply only the structure the project already has or the change needs.
 
 ## 1. Before Editing
-Limited to the modules involved and their direct neighbors; never the whole project.
+Limited to the modules involved and their direct neighbors.
 1. Map: layout, modules, targets, entry points, composition root.
 2. Identify style (layered, hexagonal, MVC, pipeline, …). Check `ARCHITECTURE.md`, `docs/adr/`, README first.
 3. Trace data flow (input → validation → domain → persistence/output) and the owner of each data.
@@ -15,14 +15,14 @@ Structural change: state touched modules, new code location and why, interface i
 
 ## 2. Principles
 - Dependencies point to stable, abstract domain. Domain imports no framework, DB, network, FS, UI, or clock.
-- Module dependencies form a DAG. No cycles.
+- Module dependencies form a DAG.
 - High cohesion, low coupling; narrow explicit interfaces.
 - Modules expose a small API and hide internals and tables.
-- Use a module only through its public API: no private headers, `detail`/internal namespaces, or access around its facade.
-- Depend only on what you declare: a module whose types you use is a direct build dependency, never reached transitively.
+- Use a module only through its public API and facade.
+- Depend only on what you declare: a module whose types you use is a direct build dependency.
 - One owning module per data entity; others go through its API.
 - Core defines ports; adapters implement them; wire only in the composition root.
-- Explicit dependencies via constructor/params. No service locators, hidden singletons, global registries.
+- Explicit dependencies via constructor/params.
 - The more depended-upon, the more stable and abstract; volatile concrete code at leaves.
 - Organize by feature/domain (module boundaries follow subdomains), then layer, unless the project does otherwise.
 
@@ -36,29 +36,29 @@ Structural change: state touched modules, new code location and why, interface i
    - presentation (CLI, API, UI)
    - composition root (wiring, config)
 4. Is the new dependency A→B allowed? Otherwise, interface owned by A, implemented on B's side.
-5. New module only for a cohesive concept with its own API and a consumer. Never `utils`, `helpers`, `common`, `misc`.
+5. New module only for a cohesive concept with its own API and a consumer, named after that concept.
 
 ## 4. Editing Existing Code
-- Follow the existing architecture; never add a second pattern for a solved problem.
+- Follow the existing architecture.
 - Preparatory refactoring first (separate step, scope per `general.md` §2), then the feature.
 - Incremental: each step builds and passes tests. Large replacements: strangler pattern.
-- Internal symbols: update all callers in the same change; never mix old and new semantics. Public symbols: §6.
-- Delete dead code, flags, files made obsolete by the change. No parallel implementations.
+- Internal symbols: update all callers in the same change. Public symbols: §6.
+- Delete dead code, flags, and files made obsolete by the change.
 - No leaks: an adapter change must not touch the domain.
 - Avoid shotgun surgery: propose centralizing.
-- Architectural improvements beyond the edit scope: report, don't perform.
+- Architectural improvements beyond the edit scope: report.
 
 ## 5. Interfaces
 - Consumer-driven: minimal, intention-revealing, hard to misuse. Split an interface whose clients each use a distinct subset of it.
-- Contract first: design and document the public interface (header, schema, IDL) before the implementation; it never mirrors implementation details.
-- Domain types in and out; no ORM rows, HTTP or SDK objects.
+- Contract first: design and document the public interface (header, schema, IDL) before the implementation.
+- Domain types in and out.
 - Document pre/postconditions, errors, thread-safety, ownership, idempotency, performance when relevant.
 - Coarse calls across expensive boundaries (process, network); fine calls inside a module.
 - Parse and validate once, at entry.
 
 ## 6. Compatibility
 Public = anything consumed outside the module: APIs, CLI flags, config keys, env vars, file formats, DB schemas, protocols, event schemas, C++ shared-library ABI.
-- Never break silently; identify and report breaking changes.
+- Identify and report breaking changes.
 - Prefer additive changes (optional params, defaulted fields, new endpoints).
 - Removal of a public symbol: deprecate (warning + replacement) → migrate callers → remove in a later version. Non-public symbols: change directly.
 - Versioned schemas; every change ships a migration; backward compatible; readers tolerate unknown fields.
@@ -66,16 +66,16 @@ Public = anything consumed outside the module: APIs, CLI flags, config keys, env
 
 ## 7. Cross-Cutting (one project-wide strategy per concern; follow it)
 - Errors: infra errors translated to domain/application errors at the boundary; presentation maps them to messages/status codes.
-- Config: loaded and validated once at startup in the composition root; passed as typed objects. No hard-coded environment values (paths, hosts, ports).
-- Logging: at boundaries and use cases, with correlation context. Domain doesn't log unless the project does.
+- Config: loaded and validated once at startup in the composition root; passed as typed objects.
+- Logging: at boundaries and use cases, with correlation context.
 - Transactions: use-case level only.
 - Concurrency: the project's model only.
 - Allocation and instrumentation (custom allocators, pools, tracing): the project's strategy only.
 - Security: authN/authZ at entry; validation at trust boundaries; secrets only in infrastructure; sensitive processing and personal data each behind one owning module (single control point).
-- UI: the project's presentation pattern only (MVC, MVP, MVVM, Model/View); handlers delegate to the application layer, no business rules in views; long work off the UI thread.
+- UI: the project's presentation pattern only (MVC, MVP, MVVM, Model/View); handlers delegate to the application layer; long work off the UI thread.
 
 ## 8. Report Items
-Do not stop to ask; take the simplest option and list in the final report:
+Take the simplest option and list it in the final report:
 - New top-level module, library, service, or layer.
 - New third-party dependency.
 - Breaking change to a public API, format, schema, protocol, or ABI.
@@ -87,14 +87,14 @@ Do not stop to ask; take the simplest option and list in the final report:
 - Every significant decision gets an ADR, written with the change. Significant: any §8 item, any new module, dependency, or pattern, any public-contract change.
 - Location: `docs/adr/NNNN-title.md`, NNNN = next free number (first is `0001`). Create `docs/adr/` if absent.
 - Sections: Status, Context, Decision, Alternatives, Consequences.
-- Status `Proposed` on creation; `Accepted` once the user approves. To change an Accepted decision, write a new ADR that supersedes it; never rewrite it.
+- Status `Proposed` on creation; `Accepted` once the user approves. To change an Accepted decision, write a new ADR that supersedes it.
 - Existing project ADR format takes precedence.
 - Final report lists every ADR path.
 
 ## 10. Checklist (items relevant to the change)
 - [ ] Code in the owning module/layer
-- [ ] No new cycle; dependencies in allowed direction
-- [ ] Declared dependencies match actual use; no internals of other modules used
+- [ ] Dependencies follow allowed directions
+- [ ] Declared dependencies match actual use; other modules are used through their public API
 - [ ] No new infra imports in domain
 - [ ] Public interfaces minimal, documented, use domain types
 - [ ] Breaking changes reported or avoided

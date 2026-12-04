@@ -11,9 +11,9 @@ Rules are defaults: deviate only for a concrete reason and mention it in the fin
 - Never claim a verification that was not executed.
 
 ## 1. Workflow
-1. Read before writing: the whole file concerned, its direct callers and callees, build files, tests, utilities. Reuse; don't duplicate. Structural change (new file, module, class, dependency, public API, several modules): also `architecture.md` §1.
+1. Read before writing: the whole file concerned, its direct callers and callees, build files, tests, utilities. Reuse existing code. Structural change (new file, module, class, dependency, public API, several modules): also `architecture.md` §1.
 2. Match the codebase: naming, structure, error handling, libraries, unless it contradicts these guidelines.
-3. Focused diffs: stay within the edit scope (§2). Report unrelated issues outside it; don't fix them.
+3. Focused diffs: stay within the edit scope (§2). Report unrelated issues outside it.
 4. Non-trivial change (several files or public interfaces): state the approach first.
 5. Verify before claiming done: build, tests, linters, formatters; state what wasn't verified.
 6. No `TODO`, stubs, `pass`, `...`, or fake data unless requested. Say if something can't be implemented.
@@ -24,25 +24,26 @@ Rules are defaults: deviate only for a concrete reason and mention it in the fin
 ## 2. Local Refactoring
 Edit scope: the function, class, or file section being modified, and its private helpers, when the refactoring relates to the current modification.
 - In scope: refactor when it simplifies or secures the change, or aligns the touched code with these guidelines (long function, deep nesting, duplication, feature envy, long parameter list, primitive obsession, unclear name, dead code).
+- Delete dead code detected in the edit scope.
 - Refactoring goes in its own commit, before the behavior change.
 - Behavior-preserving: the code is covered by tests before refactoring (add characterization tests if missing); small steps, build and tests pass after each.
-- Out of scope: report, don't change. No file-wide or project-wide reformatting or renaming.
+- Out of scope: report.
 - Renamed or moved symbols: all callers updated in the same change. Public contract changes: `architecture.md` §6.
 
 ## 3. Design
-Goal: a line's behavior is predictable from local code and the contracts of the components it directly touches. Reading the wider codebase should never be required.
+Goal: a line's behavior is predictable from local code and the contracts of the components it directly touches.
 - KISS / YAGNI. No speculative abstractions, knobs, or plugins; no layer, wrapper, or interface without a boundary, variation, or decoupling role (a single implementation is not one).
 - Single responsibility: one function = one job; one module = one concern.
 - Composition over inheritance; inheritance only for true polymorphic is-a.
-- Substitutability: an override honors the whole base contract; it never refuses an operation ("not supported"), silently does nothing, or demands more from callers.
-- Open/closed where variants exist: a new variant is a new type plus one registration point, not edits to switches or lists spread across modules.
+- Substitutability: an override honors the whole base contract.
+- Open/closed where variants exist: a new variant is a new type plus one registration point.
 - Pure core, effectful shell: business logic is pure; effects live at the edges.
 - Command-query separation: a function either performs a side effect or returns a value; a command may return a status or error.
-- No hidden inputs: globals, env, clock, filesystem, and permissions are parameters, never read implicitly.
+- No hidden inputs: globals, env, clock, filesystem, and permissions are parameters.
 - No hidden outputs: if a function writes or mutates, its name and signature make that obvious.
 - Make invalid states unrepresentable: enums, value objects, variants over flags, magic strings, sentinels.
 - Immutable by default.
-- DRY, not prematurely: abstract on the third occurrence, only for a real shared concept.
+- DRY: abstract on the third occurrence, only for a real shared concept.
 
 ## 4. Naming
 - Units in names when not carried by the type (`timeout_ms`).
@@ -63,10 +64,11 @@ Goal: a line's behavior is predictable from local code and the contracts of the 
 - Deterministic cleanup on every path (RAII, context managers, `finally`).
 
 ## 7. Comments and Documentation
+- State each rule once: never repeat it in inverse form.
 - Comments state what the code does, in as few words as possible; rationale and history go in the commit message.
-- Modify by replacement, not accretion. When a special case changes or becomes more general, rewrite code, comments, and docs for the new rule and delete the old special case, unless it still carries information. The result reads as if the old case never existed.
+- Modify by replacement. When a special case changes or becomes more general, rewrite code, comments, and docs for the new rule and delete the old special case, unless it still carries information.
 - Document every public API. Non-trivial functions and methods state their contract: preconditions, return value, failure behavior (errors, edge cases), plus thread-safety, side effects and ownership/lifetime when relevant, and the caller's obligations.
-- Document only committed behavior, not incidental implementation details.
+- Document only committed behavior.
 - Code, identifiers, comments, and commit messages in English.
 - Docs change with the code: README, architecture docs, module docs, and diagrams are updated in the same change as what they describe.
 - Each module states its role, what it offers, and what it hides (module README, header, or package docstring).
@@ -74,7 +76,7 @@ Goal: a line's behavior is predictable from local code and the contracts of the 
 
 ## 8. Testing
 - Bug fixes get a regression test that fails before the fix.
-- Test through public interfaces, not implementation details.
+- Test through public interfaces.
 - Deterministic: no wall clock, random seeds, network, execution order, or shared state.
 - Descriptive names (`test_parse_rejects_empty_input`); cover edge cases: empty, single element, boundaries, invalid input, error paths, Unicode, large inputs.
 - Never weaken, skip, or delete a test to make it pass after a behavior change.
@@ -83,12 +85,12 @@ Goal: a line's behavior is predictable from local code and the contracts of the 
 
 ## 9. Security
 - Treat external input as untrusted: validate, sanitize, bound sizes.
-- No secrets in code, logs, tests, or commits; read from env or a secret store.
+- Read secrets from env or a secret store.
 - Never build SQL, shell commands, or paths by concatenating untrusted data; never execute or deserialize untrusted data with unsafe mechanisms.
 
 ## 10. Performance
 - Correctness and clarity first; optimize only a measured bottleneck.
-- Right algorithm and data structure up front; no accidental O(n²).
+- Right algorithm and data structure up front.
 - Document non-obvious optimizations with justification and measurements.
 
 ## 11. Concurrency
@@ -101,11 +103,11 @@ Goal: a line's behavior is predictable from local code and the contracts of the 
 ## 12. Dependencies
 - Standard library first. Third-party only with substantial value, active maintenance, compatible license.
 - Pin versions (lock files). Mention every new dependency.
-- Obtain them through the project's package manager or a pinned submodule; never copy third-party sources or hard-code system paths. One version per dependency across manifests, submodules, and CI.
+- Obtain them through the project's package manager or a pinned submodule. One version per dependency across manifests, submodules, and CI.
 
 ## 13. Logging
 - Structured, leveled; no debug prints left behind.
-- Log at boundaries and on failures, with enough context to diagnose without a debugger. Don't log and re-throw the same error at every layer.
+- Log at boundaries and on failures, with enough context to diagnose without a debugger.
 
 ## 14. Version Control
 - Commit whenever it makes sense. Atomic commits, one logical change each.
