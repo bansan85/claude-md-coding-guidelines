@@ -19,6 +19,7 @@ Rules are defaults: deviate only for a concrete reason and mention it in the fin
 6. No `TODO`, stubs, `pass`, `...`, or fake data unless requested. Say if something can't be implemented.
 7. Propagate renames and removals: an option, target, script, config key, or branch is updated everywhere it is referenced (README, scripts, CI, docs) in the same change.
 8. Questions to the user: explain the question in at least 3 sentences, offer 3 detailed options, and put the recommended option first, labelled "(Recommended)".
+9. Delegate file edits to one or more Haiku sub-agents, in parallel when they reasonably won't touch the same code, even in a shared file, each in its own git worktree; group similar tasks in the same sub-agent. Context target: ≤250k tokens per agent, split work as needed; exceeding it never justifies stopping a sub-agent.
 
 ## 2. Local Refactoring
 Edit scope: the function, class, or file section being modified, and its private helpers, when the refactoring relates to the current modification.
