@@ -15,30 +15,30 @@ Rules are defaults: deviate only for a concrete reason and mention it in the fin
 2. Match the codebase: naming, structure, error handling, libraries, unless it contradicts these guidelines.
 3. Focused diffs: stay within the edit scope (§2). Report unrelated issues outside it.
 4. Non-trivial change (several files or public interfaces): state the approach first.
-5. Verify before claiming done: build, tests, linters, formatters; state what wasn't verified.
+5. Verify before claiming done: build, tests, linters, formatters. State what wasn't verified.
 6. No `TODO`, stubs, `pass`, `...`, or fake data unless requested. Say if something can't be implemented.
 7. Propagate renames and removals: an option, target, script, config key, or branch is updated everywhere it is referenced (README, scripts, CI, docs) in the same change.
 8. Questions to the user: explain the question in at least 3 sentences, offer 3 detailed options, and put the recommended option first, labelled "(Recommended)".
-9. Delegate file edits to one or more Haiku sub-agents. Run them in parallel when they reasonably won't touch the same code, even in a shared file. Give each sub-agent its own git worktree, with its submodules (§12). Group similar tasks in the same sub-agent. Maximum context: 250k tokens per sub-agent, a hard limit. Split the work before dispatch so that no sub-agent is expected to exceed it; exceeding it never justifies stopping a sub-agent.
+9. Delegate file edits to one or more Haiku sub-agents. Run them in parallel when they reasonably won't touch the same code, even in a shared file. Give each sub-agent its own git worktree, with its submodules (§12). Group similar tasks in the same sub-agent. Maximum context: 250k tokens per sub-agent, a hard limit. Split the work before dispatch so that no sub-agent is expected to exceed it. Exceeding it never justifies stopping a sub-agent.
 
 ## 2. Local Refactoring
 Edit scope: the function, class, or file section being modified, and its private helpers, when the refactoring relates to the current modification.
 - In scope: refactor when it simplifies or secures the change, or aligns the touched code with these guidelines (long function, deep nesting, duplication, feature envy, long parameter list, primitive obsession, unclear name, dead code).
 - Delete dead code detected in the edit scope.
 - Refactoring goes in its own commit, before the behavior change.
-- Behavior-preserving: the code is covered by tests before refactoring (add characterization tests if missing); small steps, build and tests pass after each.
+- Behavior-preserving: the code is covered by tests before refactoring (add characterization tests if missing). Small steps: build and tests pass after each.
 - Out of scope: report.
 - Renamed or moved symbols: all callers updated in the same change. Public contract changes: `architecture.md` §6.
 
 ## 3. Design
 Goal: a line's behavior is predictable from local code and the contracts of the components it directly touches.
 - KISS / YAGNI. Do not add speculative abstractions, knobs, or plugins, or any layer, wrapper, or interface without a boundary, variation, or decoupling role (a single implementation is not one).
-- Single responsibility: one function = one job; one module = one concern.
+- Single responsibility: one function = one job. One module = one concern.
 - Prefer composition. Use inheritance only for true polymorphic is-a.
 - Substitutability: an override honors the whole base contract.
 - Open/closed where variants exist: a new variant is a new type plus one registration point.
-- Pure core, effectful shell: business logic is pure; effects live at the edges.
-- Command-query separation: a function either performs a side effect or returns a value; a command may return a status or error.
+- Pure core, effectful shell: business logic is pure. Effects live at the edges.
+- Command-query separation: a function either performs a side effect or returns a value. A command may return a status or error.
 - No hidden inputs: globals, env, clock, filesystem, and permissions are parameters.
 - Hidden outputs are forbidden: if a function writes or mutates, its name and signature make that obvious.
 - Make invalid states unrepresentable: use enums, value objects, and variants. Avoid flags, magic strings, and sentinels.
@@ -52,41 +52,42 @@ Goal: a line's behavior is predictable from local code and the contracts of the 
 
 ## 5. Functions
 - Short and focused. Split any function with a section comment.
-- About 4 parameters at most; group related ones into a struct/dataclass.
-- Avoid boolean flag parameters that switch behavior; split or use an enum.
-- Validate at trust boundaries; assert internal invariants.
+- About 4 parameters at most. Group related ones into a struct/dataclass.
+- Avoid boolean flag parameters that switch behavior. Split or use an enum.
+- Validate at trust boundaries. Assert internal invariants.
 
 ## 6. Error Handling
 - Never swallow: no empty catch, bare `except`, or ignored return codes.
-- Fail fast on programming errors (assert); handle expected failures (I/O, network, input) explicitly.
+- Fail fast on programming errors (assert). Handle expected failures (I/O, network, input) explicitly.
 - Errors carry context: what failed, with which input, why. Preserve the cause when wrapping.
-- Handle where you can act; otherwise propagate.
+- Handle where you can act, otherwise propagate.
 - Deterministic cleanup on every path (RAII, context managers, `finally`).
 
 ## 7. Comments and Documentation
 - State each rule once: never repeat it in inverse form.
-- Comments state what the code does, in as few words as possible; rationale and history go in the commit message.
+- Comments state what the code does, in as few words as possible. Rationale and history go in the commit message.
 - Modify by replacement. When a special case changes or becomes more general, rewrite code, comments, and docs for the new rule and delete the old special case, unless it still carries information.
 - Document every public API. Non-trivial functions and methods state their contract: preconditions, return value, failure behavior (errors, edge cases), plus thread-safety, side effects and ownership/lifetime when relevant, and the caller's obligations.
 - Only committed behavior is documented.
 - Code, identifiers, comments, and commit messages in English.
 - Docs change with the code: README, architecture docs, module docs, and diagrams are updated in the same change as what they describe.
 - Each module states its role, what it offers, and what it hides (module README, header, or package docstring).
-- In docs, each fact lives in one place; elsewhere, link to it. Write diagrams in Mermaid, with ~15 nodes at most, inside the section they illustrate.
+- In docs, each fact lives in one place. Elsewhere, link to it. Write diagrams in Mermaid, with ~15 nodes at most, inside the section they illustrate.
 - Writing style for English text (comments, docs, commit messages):
   - No em dash (U+2014). Use a comma, colon, parentheses, or new sentence.
-  - State the point; do not announce it.
+  - No semicolon. Use a period, comma, or colon.
+  - State the point. Do not announce it.
   - Banned: pseudo-clefts, emphatic "It is ... that", detached openers without a subject, self-correction, "not X, but Y" contrasts, announced counts or lists.
   - Do not begin consecutive sentences or clauses with the same verb or word.
-  - Plain English at an average 16-year-old's grammar and vocabulary level; technical terms exact. Avoid AI-style filler.
+  - Plain English at an average 16-year-old's grammar and vocabulary level, with exact technical terms. Avoid AI-style filler.
 
 ## 8. Testing
 - Bug fixes get a regression test that fails before the fix.
 - Test through public interfaces.
 - Deterministic: no wall clock, random seeds, network, execution order, or shared state.
-- Descriptive names (`test_parse_rejects_empty_input`); cover edge cases: empty, single element, boundaries, invalid input, error paths, Unicode, large inputs.
+- Descriptive names (`test_parse_rejects_empty_input`). Cover edge cases: empty, single element, boundaries, invalid input, error paths, Unicode, large inputs.
 - Never weaken, skip, or delete a test to make it pass after a behavior change.
-- A refactoring may modify, weaken, or delete tests that became obsolete or coupled to implementation; each one is reported in the final answer (which test, why).
+- A refactoring may modify, weaken, or delete tests that became obsolete or coupled to implementation. Each one is reported in the final answer (which test, why).
 - Prefer fakes. Heavy mocks are discouraged.
 
 ## 9. Security
@@ -95,7 +96,7 @@ Goal: a line's behavior is predictable from local code and the contracts of the 
 - Never build SQL, shell commands, or paths by concatenating untrusted data. Execute and deserialize untrusted data only through safe mechanisms.
 
 ## 10. Performance
-- Correctness and clarity first; optimize only a measured bottleneck.
+- Correctness and clarity first. Optimize only a measured bottleneck.
 - Right algorithm and data structure up front.
 - Document non-obvious optimizations with justification and measurements.
 
@@ -103,7 +104,7 @@ Goal: a line's behavior is predictable from local code and the contracts of the 
 - Prefer: no shared mutable state → message passing → locks.
 - Document the synchronization strategy for every shared mutable datum.
 - Thread affinity must be documented: which thread may call each public API, and which component owns each thread or task.
-- Hold locks for the shortest time; never call unknown code while holding one.
+- Hold locks for the shortest time. Never call unknown code while holding one.
 - Cancellation and timeouts on every blocking operation.
 
 ## 12. Dependencies
@@ -113,12 +114,12 @@ Goal: a line's behavior is predictable from local code and the contracts of the 
 - Submodules: the main checkout clones each submodule from its remote. Other clones and worktrees clone from the main checkout: add `-c submodule.<name>.url=<main-checkout>/<path>` for each submodule (nested ones too) and `-c protocol.file.allow=always` to that command.
 
 ## 13. Logging
-- Structured, leveled; no debug prints left behind.
+- Structured, leveled. No debug prints left behind.
 - Log at boundaries and on failures, with enough context to diagnose without a debugger.
 
 ## 14. Version Control
 - Commit whenever it makes sense. Atomic commits, one logical change each.
-- Imperative mood, subject ≤ 72 chars; body explains why.
+- Imperative mood, subject ≤ 72 chars. Body explains why.
 - Never commit generated files, build artifacts, secrets, or local configuration.
 
 ## 15. Definition of Done

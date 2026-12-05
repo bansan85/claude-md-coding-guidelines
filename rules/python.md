@@ -15,7 +15,7 @@ Extends `general.md`. Baseline: Python 3.11+ (newer syntax only if the project's
 - `pytest`, `src/` layout.
 
 ## 2. Package Design
-Apply `architecture.md`. Layout for non-trivial packages (unless the project has its own; scripts and simple modules stay flat):
+Apply `architecture.md`. Layout for non-trivial packages (unless the project has its own, and scripts and simple modules stay flat):
 ```
 src/<package>/
     __init__.py      # public re-exports + __all__
@@ -29,41 +29,41 @@ src/<package>/
     config.py        # typed settings, loaded once
 tests/               # mirrors src/<package>/
 ```
-- Feature packages first; split by role only when the feature is large.
+- Feature packages first. Split by role only when the feature is large.
 - Domain imports only the stdlib and other domain modules.
-- Break every import cycle by extraction or inversion via `Protocol`; use `if TYPE_CHECKING:` only for annotations.
+- Break every import cycle by extraction or inversion via `Protocol`. Use `if TYPE_CHECKING:` only for annotations.
 - Ports are `Protocol`s.
 - No import-time side effects (I/O, env reads, logging config, connections, global registration).
-- Each package declares `__all__`; import from the package.
-- Framework models, request objects, and Pydantic schemas stay at the edge; map them to domain dataclasses. ORM models may serve as domain dataclasses only if the project chose that.
+- Each package declares `__all__`. Import from the package.
+- Framework models, request objects, and Pydantic schemas stay at the edge. Map them to domain dataclasses. ORM models may serve as domain dataclasses only if the project chose that.
 - Settings: `pydantic-settings` or a frozen dataclass.
 - Each layer is entirely sync or entirely async. Domain stays sync and pure.
-- Repositories / unit of work only for non-trivial persistence or multiple backends; otherwise a plain adapter function.
+- Repositories / unit of work only for non-trivial persistence or multiple backends, otherwise a plain adapter function.
 - Plugins via entry points or explicit registries built in the composition root.
 
 ## 3. Typing
 - Annotate all function signatures (parameters and returns, `-> None` included) and module/class attributes.
 - `list[int]`, `dict[str, object]`, `X | None`, `type Alias = ...` (3.12+).
-- Accept `Iterable` / `Sequence` / `Mapping` (`collections.abc`); return `list` / `dict`.
+- Accept `Iterable` / `Sequence` / `Mapping` (`collections.abc`). Return `list` / `dict`.
 - Type unknown values as `object`, generics / PEP 695, or `Protocol`.
 - `Literal`, `Enum` / `StrEnum`, `TypedDict`, `NewType` to make invalid states unrepresentable.
-- `Final` for constants; `@override` on overriding methods.
+- `Final` for constants. `@override` on overriding methods.
 
 ## 4. Data Modeling
-- `@dataclass(frozen=True, slots=True)` by default; drop `frozen` only when mutation is required.
+- `@dataclass(frozen=True, slots=True)` by default. Drop `frozen` only when mutation is required.
 - Pydantic (or the project's attrs / msgspec) for external data at boundaries.
 - Define a type for each structured record.
 
 ## 5. Functions and Style
 - Keyword-only for optional or boolean parameters: `def fetch(url: str, *, timeout: float = 10.0)`.
-- Comprehensions and generator expressions over `map`/`filter` with lambdas; one nesting level max.
+- Comprehensions and generator expressions over `map`/`filter` with lambdas. One nesting level max.
 - Use `pathlib.Path` for all paths.
 - Explicit encoding on text I/O: `encoding="utf-8"`.
 - Module level holds only constants, definitions, and the `if __name__ == "__main__":` guard.
 
 ## 6. Classes
-- Functions and dataclasses first; a class for state with invariants or a polymorphic interface.
-- Composition over inheritance; `Protocol` over ABC when structural typing suffices.
+- Functions and dataclasses first. A class for state with invariants or a polymorphic interface.
+- Composition over inheritance. `Protocol` over ABC when structural typing suffices.
 - `@property` only for cheap, side-effect-free attributes.
 
 ## 7. Error Handling
@@ -71,7 +71,7 @@ tests/               # mirrors src/<package>/
 - Catch the narrowest exception, as close to the source as useful.
 - Chain: `raise ConfigError(f"invalid port {port!r}") from exc`.
 - A project base exception and specific subclasses.
-- Validate runtime input by raising `ValueError` / `TypeError`; `assert` is stripped by `-O`.
+- Validate runtime input by raising `ValueError` / `TypeError`. `assert` is stripped by `-O`.
 - `ExceptionGroup` / `except*` for concurrent task failures.
 
 ## 8. Logging
@@ -89,12 +89,12 @@ tests/               # mirrors src/<package>/
 - Offload blocking calls in async code with `asyncio.to_thread`, or use async libraries.
 - `asyncio.TaskGroup` over bare `create_task` / `gather`. Keep references to created tasks.
 - `asyncio.timeout()` for deadlines. Clean up and re-raise on `CancelledError`.
-- CPU-bound work runs in `concurrent.futures.ProcessPoolExecutor`; threads never run it.
+- CPU-bound work runs in `concurrent.futures.ProcessPoolExecutor`. Threads never run it.
 
 ## 11. Testing (pytest)
-- Tests in `tests/`, mirroring the package; files `test_*.py`, functions `test_<behavior>`.
-- Fixtures with minimal scope; `tmp_path` for files; `monkeypatch` for env vars and attributes.
-- Mock only at boundaries (network, clock, filesystem); use `autospec=True`.
+- Tests in `tests/`, mirroring the package. Files `test_*.py`, functions `test_<behavior>`.
+- Fixtures with minimal scope, `tmp_path` for files, `monkeypatch` for env vars and attributes.
+- Mock only at boundaries (network, clock, filesystem). Use `autospec=True`.
 - `hypothesis` for parsers and pure logic where valuable.
 
 ## 12. Performance
