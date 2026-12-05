@@ -19,7 +19,7 @@ Rules are defaults: deviate only for a concrete reason and mention it in the fin
 6. No `TODO`, stubs, `pass`, `...`, or fake data unless requested. Say if something can't be implemented.
 7. Propagate renames and removals: an option, target, script, config key, or branch is updated everywhere it is referenced (README, scripts, CI, docs) in the same change.
 8. Questions to the user: explain the question in at least 3 sentences, offer 3 detailed options, and put the recommended option first, labelled "(Recommended)".
-9. Delegate file edits to one or more Haiku sub-agents. Run them in parallel when they reasonably won't touch the same code, even in a shared file. Give each sub-agent its own git worktree. Group similar tasks in the same sub-agent. Context target: ≤250k tokens per sub-agent, split work as needed; exceeding it never justifies stopping a sub-agent.
+9. Delegate file edits to one or more Haiku sub-agents. Run them in parallel when they reasonably won't touch the same code, even in a shared file. Give each sub-agent its own git worktree, with its submodules (§12). Group similar tasks in the same sub-agent. Context target: ≤250k tokens per sub-agent, split work as needed; exceeding it never justifies stopping a sub-agent.
 
 ## 2. Local Refactoring
 Edit scope: the function, class, or file section being modified, and its private helpers, when the refactoring relates to the current modification.
@@ -110,6 +110,7 @@ Goal: a line's behavior is predictable from local code and the contracts of the 
 - Standard library first. Third-party only with substantial value, active maintenance, compatible license.
 - Pin versions (lock files). Mention every new dependency.
 - Obtain them through the project's package manager or a pinned submodule. One version per dependency across manifests, submodules, and CI.
+- Submodules: the main checkout clones each submodule from its remote. Other clones and worktrees clone from the main checkout: add `-c submodule.<name>.url=<main-checkout>/<path>` for each submodule (nested ones too) and `-c protocol.file.allow=always` to that command.
 
 ## 13. Logging
 - Structured, leveled; no debug prints left behind.
