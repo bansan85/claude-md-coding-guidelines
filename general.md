@@ -9,17 +9,20 @@ Rules are defaults: deviate only for a concrete reason and mention it in the fin
 - New behavior gets tests.
 - No silent break of a public API.
 - Never claim a verification that was not executed.
+- Never cut for brevity: validation at trust boundaries, error handling that prevents data loss, accessibility, the calibration real hardware needs, anything the user asked for.
 
 ## 1. Workflow
 1. Read before writing: the whole file concerned, its direct callers and callees, build files, tests, utilities. Reuse existing code. For a structural change (new file, module, class, dependency, public API, several modules), also read `architecture.md` §1.
-2. Match the codebase: naming, structure, error handling, libraries, unless it contradicts these guidelines.
-3. Focused diffs: stay within the edit scope (§2). Report unrelated issues outside it.
-4. Non-trivial change (several files or public interfaces): state the approach first.
-5. Verify before claiming done: build, tests, linters, formatters. State what wasn't verified.
-6. No `TODO`, stubs, `pass`, `...`, or fake data unless requested. Say if something can't be implemented.
-7. Propagate renames and removals: an option, target, script, config key, or branch is updated everywhere it is referenced (README, scripts, CI, docs) in the same change.
-8. Questions to the user: explain the question in at least 3 sentences, offer 3 detailed options, and put the recommended option first, labelled "(Recommended)".
-9. Delegate file edits to one or more Haiku sub-agents. Run them in parallel when they reasonably won't touch the same code, even in a shared file. Give each sub-agent its own git worktree, with its submodules (§12). Group similar tasks in the same sub-agent. Maximum context: 250k tokens per sub-agent, a hard limit. Split the work before dispatch so that no sub-agent is expected to exceed it. Exceeding it never justifies stopping a sub-agent.
+2. Scope: list every place the change must reach (callers, tests, fixtures, config, exports). Check what it could break for users: data destroyed or exposed, callers that stop working.
+3. Bug fix: grep every caller of the function before editing, then fix the root cause once, in the shared code.
+4. Match the codebase: naming, structure, error handling, libraries, unless it contradicts these guidelines.
+5. Focused diffs: stay within the edit scope (§2). Report unrelated issues outside it.
+6. Non-trivial change (several files or public interfaces): state the approach first.
+7. Verify before claiming done: build, tests, linters, formatters. State what wasn't verified.
+8. No `TODO`, stubs, `pass`, `...`, or fake data unless requested. Say if something can't be implemented.
+9. Propagate renames and removals: an option, target, script, config key, or branch is updated everywhere it is referenced (README, scripts, CI, docs) in the same change.
+10. Questions to the user: explain the question in at least 3 sentences, offer 3 detailed options, and put the recommended option first, labelled "(Recommended)".
+11. Delegate file edits to one or more Haiku sub-agents. Run them in parallel when they reasonably won't touch the same code, even in a shared file. Give each sub-agent its own git worktree, with its submodules (§12). Group similar tasks in the same sub-agent. Maximum context: 250k tokens per sub-agent, a hard limit. Split the work before dispatch so that no sub-agent is expected to exceed it. Exceeding it never justifies stopping a sub-agent.
 
 ## 2. Local Refactoring
 Edit scope: the function, class, or file section being modified, and its private helpers, when the refactoring relates to the current modification.
@@ -27,12 +30,24 @@ Edit scope: the function, class, or file section being modified, and its private
 - Delete dead code detected in the edit scope.
 - Refactoring goes in its own commit, before the behavior change.
 - Behavior-preserving: the code is covered by tests before refactoring (add characterization tests if missing). Small steps: build and tests pass after each.
+- Moved or merged code keeps its error handling and validation.
 - Out of scope: report.
 - Renamed or moved symbols: all callers updated in the same change. Public contract changes: `architecture.md` §6.
 
 ## 3. Design
 Goal: a line's behavior is predictable from local code and the contracts of the components it directly touches.
 - KISS / YAGNI. Do not add speculative abstractions, knobs, or plugins, or any layer, wrapper, or interface without a boundary, variation, or decoupling role (a single implementation is not one).
+- Choose the first option that fully works:
+  1. Skip it. Name features, options, and flexibility nobody asked for in one line. A vague request gets the smallest version that does the core job.
+  2. Existing code in the codebase, used as the surrounding code does.
+  3. Standard library or platform feature, unless the project has its own (a house component beats a native widget).
+  4. An installed dependency. Never add one for a few lines (§12).
+  5. One line a reader understands at a glance.
+  6. The minimum code that works.
+- Minimal in the solution, complete in the change: finish every part the task needs, including the callers, tests, and fixtures it breaks.
+- No type conversion, boilerplate, or code "for later" nobody asked for. Keep values in the form the platform gives. Deletion beats addition.
+- The shortest working diff wins once the full scope is known. A one-liner that needs decoding is not short.
+- Between options of equal size, take the one that is correct on edge cases.
 - Single responsibility: one function = one job. One module = one concern.
 - Prefer composition. Use inheritance only for true polymorphic is-a.
 - Substitutability: an override honors the whole base contract.
@@ -51,7 +66,7 @@ Goal: a line's behavior is predictable from local code and the contracts of the 
 - One term per domain concept, the same across modules, code, and docs. Define domain terms and acronyms where introduced (doc comment) or in the project glossary.
 
 ## 5. Functions
-- Short and focused. Split any function with a section comment.
+- Short and focused. Split any function with a section comment. Split by job, never into helpers that exist only to shorten a function.
 - About 4 parameters at most. Group related ones into a struct/dataclass.
 - Avoid boolean flag parameters that switch behavior. Split or use an enum.
 - Validate at trust boundaries. Assert internal invariants.
@@ -66,6 +81,7 @@ Goal: a line's behavior is predictable from local code and the contracts of the 
 ## 7. Comments and Documentation
 - State each rule once: never repeat it in inverse form.
 - Comments state what the code does, in as few words as possible. Rationale and history go in the commit message.
+- A shortcut with a known limit gets a comment `shortcut: <the limit>, <when to upgrade>`. `git grep shortcut:` lists the deferrals.
 - Modify by replacement. When a special case changes or becomes more general, rewrite code, comments, and docs for the new rule and delete the old special case, unless it still carries information.
 - Document every public API. Non-trivial functions and methods state their contract: preconditions, return value, failure behavior (errors, edge cases), plus thread-safety, side effects and ownership/lifetime when relevant, and the caller's obligations.
 - Only committed behavior is documented.
@@ -130,13 +146,16 @@ Items relevant to the change:
 - [ ] No placeholders, debug output, or commented-out code
 - [ ] Public APIs documented
 - [ ] Docs, diagrams, README, scripts, and CI consistent with the change
+- [ ] Callers, tests, fixtures, and config reached by the change are updated
 - [ ] Final report written (§16)
 
 ## 16. Final Report
 The final answer lists, when applicable:
-- Unverified points and limitations
+- Unverified or skipped points, and limitations
 - Tests modified, weakened, or deleted, and why
 - Deviations from these guidelines, and why
 - Issues found outside the edit scope
 - Breaking changes
+- Risks the user must know (data loss, broken callers)
+- Features, options, or flexibility left out as not requested
 - Items from `architecture.md` §8 and ADR paths
