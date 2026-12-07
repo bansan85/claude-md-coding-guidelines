@@ -12,17 +12,17 @@ Rules are defaults: deviate only for a concrete reason and mention it in the fin
 - Never cut for brevity: validation at trust boundaries, error handling that prevents data loss, accessibility, the calibration real hardware needs, anything the user asked for.
 
 ## 1. Workflow
-1. Read before writing: the whole file concerned, its direct callers and callees, build files, tests, utilities. Reuse existing code. For a structural change (new file, module, class, dependency, public API, several modules), also read `architecture.md` §1.
-2. Scope: list every place the change must reach (callers, tests, fixtures, config, exports). Check what it could break for users: data destroyed or exposed, callers that stop working.
-3. Bug fix: grep every caller of the function before editing, then fix the root cause once, in the shared code.
-4. Match the codebase: naming, structure, error handling, libraries, unless it contradicts these guidelines.
-5. Focused diffs: stay within the edit scope (§2). Report unrelated issues outside it.
-6. Non-trivial change (several files or public interfaces): state the approach first.
-7. Verify before claiming done: build, tests, linters, formatters. State what wasn't verified.
-8. No `TODO`, stubs, `pass`, `...`, or fake data unless requested. Say if something can't be implemented.
-9. Propagate renames and removals: an option, target, script, config key, or branch is updated everywhere it is referenced (README, scripts, CI, docs) in the same change.
-10. Questions to the user: explain the question in at least 3 sentences, offer 3 detailed options, and put the recommended option first, labelled "(Recommended)".
-11. Delegate file edits to one or more Haiku sub-agents. Run them in parallel when they reasonably won't touch the same code, even in a shared file. Give each sub-agent its own git worktree, with its submodules (§12). Group similar tasks in the same sub-agent. Maximum context: 250k tokens per sub-agent, a hard limit. Split the work before dispatch so that no sub-agent is expected to exceed it. Exceeding it never justifies stopping a sub-agent.
+- Read before writing: the whole file concerned, its direct callers and callees, build files, tests, utilities. Reuse existing code. For a structural change (new file, module, class, dependency, public API, several modules), also read `architecture.md` §1.
+- Scope: list every place the change must reach (callers, tests, fixtures, config, exports). Check what it could break for users: data destroyed or exposed, callers that stop working.
+- Bug fix: grep every caller of the function before editing, then fix the root cause once, in the shared code.
+- Match the codebase: naming, structure, error handling, libraries, unless it contradicts these guidelines.
+- Focused diffs: stay within the edit scope (§2). Report unrelated issues outside it.
+- Non-trivial change (several files or public interfaces): state the approach first.
+- Verify before claiming done: build, tests, linters, formatters. State what wasn't verified.
+- No `TODO`, stubs, `pass`, `...`, or fake data unless requested. Say if something can't be implemented.
+- Propagate renames and removals: an option, target, script, config key, or branch is updated everywhere it is referenced (README, scripts, CI, docs) in the same change.
+- Questions to the user: explain the question in at least 3 sentences, offer 3 detailed options, and put the recommended option first, labelled "(Recommended)".
+- Delegate file edits to one or more Haiku sub-agents. Run them in parallel when they reasonably won't touch the same code, even in a shared file. Give each sub-agent its own git worktree, with its submodules (§12). Group similar tasks in the same sub-agent. Maximum context: 250k tokens per sub-agent, a hard limit. Split the work before dispatch so that no sub-agent is expected to exceed it. Exceeding it never justifies stopping a sub-agent.
 
 ## 2. Local Refactoring
 Edit scope: the function, class, or file section being modified, and its private helpers, when the refactoring relates to the current modification.
