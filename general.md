@@ -21,7 +21,7 @@ Rules are defaults: deviate only for a concrete reason and mention it in the fin
 - Verify before claiming done: build, tests, linters, formatters. State what wasn't verified.
 - No `TODO`, stubs, `pass`, `...`, or fake data unless requested. Say if something can't be implemented.
 - Propagate renames and removals: an option, target, script, config key, or branch is updated everywhere it is referenced (README, scripts, CI, docs) in the same change.
-- Questions to the user: explain the question in at least 3 sentences, offer 3 detailed options, and put the recommended option first, labelled "(Recommended)".
+- Questions, decisions to confirm, and points to decide with the user: explain the question, decision, or point in at least 3 sentences, offer 3 detailed options, and put the recommended option first, labelled "(Recommended)".
 - Delegate file edits to one or more Haiku sub-agents. Run them in parallel when they reasonably won't touch the same code, even in a shared file. Give each sub-agent its own git worktree, with its submodules (§12). Group similar tasks in the same sub-agent. Maximum context: 250k tokens per sub-agent, a hard limit. Split the work before dispatch so that no sub-agent is expected to exceed it. Exceeding it never justifies stopping a sub-agent.
 
 ## 2. Local Refactoring
