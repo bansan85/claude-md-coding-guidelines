@@ -18,7 +18,7 @@ Rules are defaults: deviate only for a concrete reason and mention it in the fin
 - Match the codebase: naming, structure, error handling, libraries, unless it contradicts these guidelines.
 - Focused diffs: stay within the edit scope (§2). Report unrelated issues outside it.
 - Non-trivial change (several files or public interfaces): state the approach first.
-- Verify before claiming done: build, tests, linters, formatters. State what wasn't verified.
+- Verify before claiming done: build, covering tests (§8), linters, formatters. Report what was not verified.
 - No `TODO`, stubs, `pass`, `...`, or fake data unless requested. Say if something can't be implemented.
 - Propagate renames and removals: an option, target, script, config key, or branch is updated everywhere it is referenced (README, scripts, CI, docs) in the same change.
 - Questions, decisions to confirm, and points to decide with the user: explain the question, decision, or point in at least 3 sentences, offer 3 detailed options, and put the recommended option first, labelled "(Recommended)".
@@ -29,7 +29,7 @@ Edit scope: the function, class, or file section being modified, and its private
 - In scope: refactor when it simplifies or secures the change, or aligns the touched code with these guidelines (long function, deep nesting, duplication, feature envy, long parameter list, primitive obsession, unclear name, dead code).
 - Delete dead code detected in the edit scope.
 - Refactoring goes in its own commit, before the behavior change.
-- Behavior-preserving: the code is covered by tests before refactoring (add characterization tests if missing). Small steps: build and tests pass after each.
+- Behavior-preserving: the code is covered by tests before refactoring (add characterization tests if missing). Small steps: build and covering tests (§8) pass after each.
 - Moved or merged code keeps its error handling and validation.
 - Out of scope: report.
 - Renamed or moved symbols: all callers updated in the same change. Public contract changes: `architecture.md` §6.
@@ -100,6 +100,9 @@ Goal: a line's behavior is predictable from local code and the contracts of the 
 ## 8. Testing
 - Bug fixes get a regression test that fails before the fix.
 - Test through public interfaces.
+- Run only tests covering the change, via the framework filter. Full suite only on request: some take tens of minutes.
+- A user debugging request authorizes the targeted diagnostic test, even if a project rule restricts test runs.
+- Do not ask the user to run tests. Tests not run go in the final report with their exact command.
 - Deterministic: no wall clock, random seeds, network, execution order, or shared state.
 - Descriptive names (`test_parse_rejects_empty_input`). Cover edge cases: empty, single element, boundaries, invalid input, error paths, Unicode, large inputs.
 - Never weaken, skip, or delete a test to make it pass after a behavior change.
@@ -142,7 +145,7 @@ Goal: a line's behavior is predictable from local code and the contracts of the 
 Items relevant to the change:
 - [ ] Builds without warnings
 - [ ] Linters and formatters pass
-- [ ] Existing and new tests pass
+- [ ] Tests covering the change pass (§8)
 - [ ] No placeholders, debug output, or commented-out code
 - [ ] Public APIs documented
 - [ ] Docs, diagrams, README, scripts, and CI consistent with the change
