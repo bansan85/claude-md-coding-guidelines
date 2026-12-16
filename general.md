@@ -23,7 +23,7 @@ Rules are defaults: deviate only for a concrete reason and mention it in the fin
 - Propagate renames and removals: an option, target, script, config key, or branch is updated everywhere it is referenced (README, scripts, CI, docs) in the same change.
 - Questions, decisions to confirm, and points to decide with the user: explain the question, decision, or point in at least 3 sentences, offer 3 detailed options, and put the recommended option first, labelled "(Recommended)".
 - Small edit (one file, no new file, no API change, 30 lines or fewer): edit directly, no worktree, no sub-agent.
-- Larger edit: work in the worktree below, with Haiku sub-agents sharing it. Parallel only on different files. Group similar tasks. Never pass `isolation: "worktree"`. Max 250k tokens per sub-agent, a hard limit: split before dispatch. Exceeding it never justifies stopping.
+- Larger edit: work in the worktree below, with Haiku sub-agents sharing it. This is an explicit request by the user to use sub-agents: dispatch them with the Agent tool (`subagent_type` `general-purpose`, `model` `haiku`), and do not edit the code yourself. Parallel only on different files. Group similar tasks. Never pass `isolation: "worktree"`. Max 250k tokens per sub-agent, a hard limit: split before dispatch. Exceeding it never justifies stopping, and it never justifies doing the work in the main session.
 - Worktree: one per conversation, never shared. Its path goes in the session scratchpad. Reuse it if the note exists, else `git worktree add -b claude/<topic> <path>` and note it. Submodules (§12) apply. Never discard existing changes.
 
 ## 2. Local Refactoring
