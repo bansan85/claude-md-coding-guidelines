@@ -81,7 +81,7 @@ Goal: a line's behavior is predictable from local code and the contracts of the 
 - Deterministic cleanup on every path (RAII, context managers, `finally`).
 
 ## 7. Comments and Documentation
-- State each rule once: never repeat it in inverse form.
+- State each fact once, in positive form: no "X, not Y" or "X instead of Y" restatement. When editing a comment, delete such a clause.
 - Comments state what the code does, in as few words as possible. Rationale and history go in the commit message.
 - A shortcut with a known limit gets a comment `shortcut: <the limit>, <when to upgrade>`. `git grep shortcut:` lists the deferrals.
 - Modify by replacement. When a special case changes or becomes more general, rewrite code, comments, and docs for the new rule and delete the old special case, unless it still carries information.
