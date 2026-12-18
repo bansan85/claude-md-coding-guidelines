@@ -20,7 +20,7 @@ Rules are defaults: deviate only for a concrete reason and mention it in the fin
 - Non-trivial change (several files or public interfaces): state the approach first.
 - Verify before claiming done: build, covering tests (§8), linters, formatters. Report what was not verified.
 - No `TODO`, stubs, `pass`, `...`, or fake data unless requested. Say if something can't be implemented.
-- Propagate renames and removals: an option, target, script, config key, or branch is updated everywhere it is referenced (README, scripts, CI, docs) in the same change.
+- Propagate renames and removals: an option, target, script, config key, or branch is updated everywhere it is referenced (README, scripts, CI, docs) in the same change. Dead-code pass before the final report: for each symbol, variable, option, or config key whose last setter or caller the change removed, grep its readers repo-wide. Delete the readers left unreachable or stuck on their default, even outside the edited lines.
 - Questions, decisions to confirm, and points to decide with the user: explain the question, decision, or point in at least 3 sentences, offer 3 detailed options, and put the recommended option first, labelled "(Recommended)".
 - Small edit (one file, no new file, no API change, 30 lines or fewer): edit directly, no worktree, no sub-agent.
 - Larger edit: work in the worktree below, with Haiku sub-agents sharing it. This is an explicit request by the user to use sub-agents: dispatch them with the Agent tool (`subagent_type` `general-purpose`, `model` `haiku`), and do not edit the code yourself. Parallel only on different files. Group similar tasks. Never pass `isolation: "worktree"`. Max 250k tokens per sub-agent, a hard limit: split before dispatch. Exceeding it never justifies stopping, and it never justifies doing the work in the main session.
@@ -29,7 +29,7 @@ Rules are defaults: deviate only for a concrete reason and mention it in the fin
 ## 2. Local Refactoring
 Edit scope: the function, class, or file section being modified, and its private helpers, when the refactoring relates to the current modification.
 - In scope: refactor when it simplifies or secures the change, or aligns the touched code with these guidelines (long function, deep nesting, duplication, feature envy, long parameter list, primitive obsession, unclear name, dead code).
-- Delete dead code detected in the edit scope.
+- Delete dead code in the edit scope and the readers found by the dead-code pass (§1).
 - Refactoring goes in its own commit, before the behavior change.
 - Behavior-preserving: the code is covered by tests before refactoring (add characterization tests if missing). Small steps: build and covering tests (§8) pass after each.
 - Moved or merged code keeps its error handling and validation.
@@ -159,6 +159,7 @@ The final answer lists, when applicable:
 - Unverified or skipped points, and limitations
 - Tests modified, weakened, or deleted, and why
 - Deviations from these guidelines, and why
+- Dead-code pass: what was searched and deleted
 - Issues found outside the edit scope
 - Breaking changes
 - Risks the user must know (data loss, broken callers)
