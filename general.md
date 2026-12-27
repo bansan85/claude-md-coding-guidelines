@@ -23,8 +23,14 @@ Rules are defaults: deviate only for a concrete reason and mention it in the fin
 - Propagate renames and removals: an option, target, script, config key, or branch is updated everywhere it is referenced (README, scripts, CI, docs) in the same change. Dead-code pass before the final report: for each symbol, variable, option, or config key whose last setter or caller the change removed, grep its readers repo-wide. Delete the readers left unreachable or stuck on their default, even outside the edited lines.
 - Questions, decisions to confirm, and points to decide with the user: explain the question, decision, or point in at least 3 sentences, offer 3 detailed options, and put the recommended option first, labelled "(Recommended)".
 - Small edit (one file, no new file, no API change, 30 lines or fewer): edit directly, no worktree, no sub-agent.
-- Larger edit: work in the worktree below, with Haiku sub-agents sharing it. This is an explicit request by the user to use sub-agents: dispatch them with the Agent tool (`subagent_type` `general-purpose`, `model` `haiku`), and do not edit the code yourself. Parallel only on different files. Group similar tasks. Never pass `isolation: "worktree"`. Max 250k tokens per sub-agent, a hard limit: split before dispatch. Exceeding it never justifies stopping, and it never justifies doing the work in the main session.
-- Worktree: one per conversation, never shared. Its path goes in the session scratchpad. Reuse it if the note exists, else `git worktree add -b claude/<topic> <path>` and note it. Submodules (§12) apply. Never discard existing changes.
+- Larger edit (anything that is not a small edit): split it into parts. Each part goes to one sub-agent.
+- Parallel work: one worktree per sub-agent, created with `git worktree add -b claude/<topic>-<n> <path>`. Never pass `isolation: "worktree"`.
+- Worktree notes: record each path in the session scratchpad. Reuse a recorded worktree only for the same issue. Never discard existing changes.
+- Sub-agents: dispatch them with the Agent tool (`subagent_type` `general-purpose`, `model` `haiku`). The main agent does not edit code. Prefer disjoint files per sub-agent. Group similar tasks. Max 250k tokens per sub-agent, a hard limit. Split before dispatch. Exceeding the limit never justifies stopping or doing the work in the main session.
+- Integration: when a worktree is done, the main agent rebases its branch onto the current branch of the main checkout (not the default branch). It resolves conflicts, then fast-forwards the current branch to it. Run rebases into the shared branch one at a time. After each rebase, run the covering tests (§8) on the integrated state. Check that resolved conflicts keep the changes of both sides. Goal: one linear history.
+- Branch: the current branch of the main checkout must be a work branch. If it is the default branch, create a work branch first.
+- Commits: this rule authorizes commits on `claude/*` branches. Each commit builds and passes its tests. Put a test and the fix it covers in one commit. TDD runs inside each worktree. The history may omit red steps.
+- Submodules (§12) apply to every worktree.
 
 ## 2. Local Refactoring
 Edit scope: the function, class, or file section being modified, and its private helpers, when the refactoring relates to the current modification.
