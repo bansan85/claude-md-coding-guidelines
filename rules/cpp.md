@@ -27,7 +27,7 @@ tests/<module>/                    # mirrors src/
 - PIMPL (`std::unique_ptr<Impl>`, destructor defined in the `.cpp`) for public classes with internals that change often, heavy dependencies, or stable-ABI needs.
 - Runtime boundary: abstract interface (pure virtuals) owned by the consumer. Compile-time customization: concept-constrained templates, only when a second use exists.
 - OS APIs, hardware, third-party SDKs wrapped in an adapter library behind your own interface. `#ifdef` only there.
-- Shared libraries: cross the ABI with a C API (`extern "C"`, opaque handles). Use STL types, exceptions, or inline-changing classes across it only with the same toolchain and flags. Any change to exported layout, vtable order, or inline functions is an ABI break: report it, and bump the target's `SOVERSION` (`cmake.md`).
+- Shared libraries: cross the ABI with a C API (`extern "C"`, opaque handles). Use STL types, exceptions, or inline-changing classes across it only with the same toolchain and flags. Any change to exported layout, vtable order, or inline functions is an ABI break: report it, then follow `cmake.md` for the SOVERSION bump.
 - Language bindings (pybind11, SWIG, C++/CLI, MEX) are adapters: their own target, a thin layer over the public C++ API, with C++ exceptions translated to the target language.
 - Initialize non-trivial globals whose constructors depend on other globals (static init order) with function-local statics or explicit init from the composition root.
 - Translate exceptions at each boundary that cannot propagate them (C APIs, C callbacks, threads, `noexcept`).
