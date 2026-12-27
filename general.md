@@ -21,7 +21,7 @@ Rules are defaults: deviate only for a concrete reason and mention it in the fin
 - Verify before claiming done: build, covering tests (§8), linters, formatters. Report what was not verified.
 - No `TODO`, stubs, `pass`, `...`, or fake data unless requested. Say if something can't be implemented.
 - Propagate renames and removals: an option, target, script, config key, or branch is updated everywhere it is referenced (README, scripts, CI, docs) in the same change. Dead-code pass before the final report: for each symbol, variable, option, or config key whose last setter or caller the change removed, grep its readers repo-wide. Delete the readers left unreachable or stuck on their default, even outside the edited lines.
-- Questions, decisions to confirm, and points to decide with the user: explain the question, decision, or point in at least 3 sentences, offer 3 detailed options, and put the recommended option first, labelled "(Recommended)".
+- Questions, decisions to confirm, and points to decide with the user: explain the question, decision, or point in at least 3 sentences, offer at least 3 detailed options, each numbered, and put the recommended option first, labelled "(Recommended)".
 - Small edit (one file, no new file, no API change, 30 lines or fewer): edit directly, no worktree, no sub-agent.
 - Larger edit (anything that is not a small edit): split it into parts. Each part goes to one sub-agent.
 - Parallel work: one worktree per sub-agent, created with `git worktree add -b claude/<topic>-<n> <path>`. Never pass `isolation: "worktree"`.
