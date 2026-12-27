@@ -42,7 +42,7 @@ Structural change: state touched modules, new code location and why, interface i
 - Follow the existing architecture.
 - Preparatory refactoring first (separate step, scope per `general.md` §2), then the feature.
 - Incremental: each step builds and passes tests. For large replacements, use the strangler pattern.
-- Internal symbols: update all callers in the same change. Public symbols: follow §6.
+- Internal symbols: see `general.md` §1. Public symbols: follow §6.
 - Delete flags and files made obsolete by the change, and dead code per `general.md` §2.
 - No leaks: an adapter change must not touch the domain.
 - Avoid shotgun surgery: propose centralizing.

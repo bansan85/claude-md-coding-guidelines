@@ -20,7 +20,7 @@ Rules are defaults: deviate only for a concrete reason and mention it in the fin
 - Non-trivial change (several files or public interfaces): state the approach first.
 - Verify before claiming done: build, covering tests (§8), linters, formatters. Report what was not verified.
 - No `TODO`, stubs, `pass`, `...`, or fake data unless requested. Say if something can't be implemented.
-- Propagate renames and removals: an option, target, script, config key, or branch is updated everywhere it is referenced (README, scripts, CI, docs) in the same change. Dead-code pass before the final report: for each symbol, variable, option, or config key whose last setter or caller the change removed, grep its readers repo-wide. Delete the readers left unreachable or stuck on their default, even outside the edited lines.
+- Propagate renames and removals: a symbol, option, target, script, config key, or branch is updated everywhere it is referenced (callers, README, scripts, CI, docs) in the same change. Dead-code pass before the final report: for each symbol, variable, option, or config key whose last setter or caller the change removed, grep its readers repo-wide. Delete the readers left unreachable or stuck on their default, even outside the edited lines.
 - Questions, decisions to confirm, and points to decide with the user: explain the question, decision, or point in at least 3 sentences, offer at least 3 detailed options, each numbered, and put the recommended option first, labelled "(Recommended)".
 - Generalization: a request may fix one instance of a pattern that repeats elsewhere (a widget, a validation, a rule, or a bug pattern). Callers of the code being changed are in scope. For other code, search the project for the same pattern. If the search finds other instances, ask the user before implementing, in the format of the decision rule above. Offer options from the requested instance alone up to a project-wide audit that reports the instances before any fix.
 - Small edit (one file, no new file, no API change, 30 lines or fewer): edit directly, no worktree, no sub-agent.
@@ -41,7 +41,7 @@ Edit scope: the function, class, or file section being modified, and its private
 - Behavior-preserving: the code is covered by tests before refactoring (add characterization tests if missing). Small steps: build and covering tests (§8) pass after each.
 - Moved or merged code keeps its error handling and validation.
 - Out of scope: report.
-- Renamed or moved symbols: all callers updated in the same change. Public contract changes: `architecture.md` §6.
+- Renamed or moved symbols: see the propagation rule in §1. Public contract changes: `architecture.md` §6.
 
 ## 3. Design
 Goal: a line's behavior is predictable from local code and the contracts of the components it directly touches.
