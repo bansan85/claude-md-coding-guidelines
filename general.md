@@ -36,7 +36,7 @@ Rules are defaults: deviate only for a concrete reason and mention it in the fin
 ## 2. Local Refactoring
 Edit scope: the function, class, or file section being modified, and its private helpers, when the refactoring relates to the current modification.
 - In scope: refactor when it simplifies or secures the change, or aligns the touched code with these guidelines (long function, deep nesting, duplication, feature envy, long parameter list, primitive obsession, unclear name, dead code).
-- Delete dead code in the edit scope and the readers found by the dead-code pass (§1).
+- Delete dead code in the edit scope. The dead-code pass (§1) covers its readers.
 - Refactoring goes in its own commit, before the behavior change.
 - Behavior-preserving: the code is covered by tests before refactoring (add characterization tests if missing). Small steps: build and covering tests (§8) pass after each.
 - Moved or merged code keeps its error handling and validation.
