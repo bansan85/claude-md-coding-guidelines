@@ -21,7 +21,7 @@ Rules are defaults: deviate only for a concrete reason and mention it in the fin
 - Verify before claiming done: build, covering tests (§8), linters, formatters. Report what was not verified.
 - No `TODO`, stubs, `pass`, `...`, or fake data unless requested. Say if something can't be implemented.
 - Propagate renames and removals: a symbol, option, target, script, config key, or branch is updated everywhere it is referenced (callers, README, scripts, CI, docs) in the same change. Dead-code pass before the final report: for each symbol, variable, option, or config key whose last setter or caller the change removed, grep its readers repo-wide. Delete the readers left unreachable or stuck on their default, even outside the edited lines.
-- Questions, decisions to confirm, and points to decide with the user: explain the question, decision, or point in at least 3 sentences, offer at least 3 detailed options, each numbered, and put the recommended option first, labelled "(Recommended)".
+- Questions, decisions to confirm, and points to decide with the user: explain the question, decision, or point in at least 3 sentences, offer at least 3 detailed options, each numbered, and put the recommended option first, labeled "(Recommended)".
 - Generalization: a request may fix one instance of a pattern that repeats elsewhere (a widget, a validation, a rule, or a bug pattern). Callers of the code being changed are in scope. For other code, search the project for the same pattern. If the search finds other instances, ask the user before implementing, in the format of the decision rule above. Offer options from the requested instance alone up to a project-wide audit that reports the instances before any fix.
 - Small edit (one file, no new file, no API change, 30 lines or fewer): edit directly, no worktree, no sub-agent.
 - Larger edit (anything that is not a small edit): split it into tasks and plan them in waves (see Sub-agent plan). Each task goes to one sub-agent.
@@ -99,11 +99,11 @@ Goal: a line's behavior is predictable from local code and the contracts of the 
 - Modify by replacement. When a special case changes or becomes more general, rewrite code, comments, and docs for the new rule and delete the old special case, unless it still carries information.
 - Document every public API. Non-trivial functions and methods state their contract: preconditions, return value, failure behavior (errors, edge cases), plus thread-safety, side effects and ownership/lifetime when relevant, and the caller's obligations.
 - Only committed behavior is documented.
-- Code, identifiers, comments, and commit messages in English.
+- Code, identifiers, comments, and commit messages in American English.
 - Docs change with the code: README, architecture docs, module docs, and diagrams are updated in the same change as what they describe.
 - Each module states its role, what it offers, and what it hides (module README, header, or package docstring).
 - In docs, each fact lives in one place. Elsewhere, link to it. Write diagrams in Mermaid, with ~15 nodes at most, inside the section they illustrate.
-- Writing style for English text (comments, docs, commit messages):
+- Writing style for American English text (comments, docs, commit messages):
   - No em dash (U+2014). Use a comma, colon, parentheses, or new sentence.
   - No semicolon. Use a period, comma, or colon.
   - State the point. Do not announce it.
